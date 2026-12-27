@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartentisch</title>
+<meta name="claude:search" content="Kartenspiel-Sammlung im Browser mit Menü. Wolkenfeld, Letzte Karte, Turmbau und Ruckzuck, gegen den Computer oder zu zweit an zwei Handys mit einem Raumcode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<style>
+:root{box-sizing:border-box;--bg:#e8eef7;--ink:#172345;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a33;--ink:#eef2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111a33;--ink:#eef2ff;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:380px;margin:auto;padding:12px;text-align:center}
+button,input{font:inherit;border:0;border-radius:8px}
+.act{background:#c6431f;color:#fff;padding:11px 16px;margin:5px;cursor:pointer}
+input{padding:10px;width:7em;background:#fff;color:#172345;border:2px solid #34479b}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
+.c{aspect-ratio:4/5;font-size:1.4rem;font-weight:800;background:#fff;color:#172345;box-shadow:0 2px 0 #0004;cursor:pointer}
+.row .c{width:58px}
+.small{width:70%;margin:auto}
+.back{background:repeating-linear-gradient(45deg,#34479b 0 6px,#465bb8 6px 12px);color:#fff}
+.neg{background:#b9a8f0}.null{background:#9fd8f0}.low,.g{background:#bfe6a8}.mid,.y{background:#ffe08a}.high,.r{background:#ffab91}.b{background:#9ec5ff}.w{background:#172345;color:#fff}
+.gone{visibility:hidden}
+.others{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.others .c{font-size:.6rem}.others .grid{gap:2px}.others p{font-size:.75rem}
+p{min-height:1.4em;margin:8px 0}
+body{--bg:#14614a;--ink:#f4fff9;min-height:100vh;background:radial-gradient(circle at 50% 30%,#ffffff22,transparent 70%) var(--bg);font-family:Fredoka,system-ui,sans-serif}
+@media(prefers-color-scheme:dark){body{--bg:#0c3529}}
+.c{position:relative;border:3px solid #fff;border-radius:9px;box-shadow:0 3px 6px #0007;font-family:inherit;padding:0;background-image:radial-gradient(circle,#fffd 0 34%,transparent 36%)}
+.c[data-v]::before,.c[data-v]::after{content:attr(data-v);position:absolute;font-size:.5em;line-height:1;top:3px;left:4px}
+.c[data-v]::after{top:auto;left:auto;bottom:3px;right:4px;transform:rotate(180deg)}
+.w{color:#172345;background-color:#d9c8ff}
+.c.back{background:repeating-conic-gradient(#263a86 0 25%,#3b55b5 0 50%) 0 0/12px 12px}
+.row .c:active{transform:translateY(-6px)}
+.opp{background:#0003;border-radius:12px;padding:4px;margin:6px 0}.opp p{margin:2px}
+.opp .row{margin:2px;gap:3px}.opp .row .c{width:30px;font-size:.8rem;border-width:2px;border-radius:5px;cursor:default}
+.opp .row .back+.back{margin-left:-18px}.opp .c::before,.opp .c::after{display:none}
+.fan{display:flex;justify-content:center;padding:14px 0 30px}.fan .c{flex:0 0 58px;width:58px}
+.red{color:#c4172c}.blk{color:#111}
+body{--t:#5b2bd9;background:linear-gradient(160deg,var(--t),#14123a 90%) fixed;color:#fff}
+body:has(main.z){--t:#0b7fab}body:has(main.f){--t:#d6336c}body:has(main.s){--t:#d9620b}body:has(main.l){--t:#a47800}body:has(main.m){--t:#12855a}body:has(main.a){--t:#8b2fc9}body:has(main.d){--t:#b3202e}
+h1{font-size:2.4rem;margin:8px;color:#ffd43b;text-shadow:0 4px 0 #14123a}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:flex;flex-direction:column-reverse;align-items:center;padding:14px 4px;color:#fff;font-weight:700;border:3px solid #14123a;border-radius:18px;box-shadow:0 6px 0 #14123a;cursor:pointer}
+.tile:last-child:nth-child(odd){grid-column:span 2}.ic{font-size:2.4rem}
+.tz{background:#0b7fab}.tf{background:#d6336c}.ts{background:#d9620b}.tl{background:#8a6500}.tm{background:#12855a}.ta{background:#8b2fc9}.td{background:#b3202e}
+.act{background:#ffd43b;color:#14123a;font-weight:700;border:3px solid #14123a;box-shadow:0 4px 0 #14123a;border-radius:99px}
+.act:active,.tile:active{transform:translateY(4px);box-shadow:none}
+.pair{display:flex;flex-direction:column}.pair .c+.c{margin:-40px 0 0 14px}.c.dim{filter:brightness(.7)}
+.rules{margin-top:18px;background:#0005;border-radius:14px;padding:10px}
+</style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const app=document.getElementById("app");
+const myid="p"+Math.random().toString(36).slice(2,10);let stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
+// Hier die Werte aus der Firebase-Konsole eintragen:
+const firebaseConfig={apiKey:"AIzaSyDq6F8-v9nwTiosUJmdRixEPZOkSHEdojI",authDomain:"kartenspiel-36442.firebaseapp.com",projectId:"kartenspiel-36442",appId:"1:646083633797:web:10b95c1df72c3d7982ffec"};
+if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore()}
+const dbReady=Promise.resolve();
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
+const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak"},ICON={z:"🔢",f:"🌈",s:"🏗️",l:"⚡",m:"🃏",a:"👑",d:"⚔️"};
+const RULES={z:"Jeder hat 12 Karten, 2 werden aufgedeckt. Nimm die Ablagekarte oder zieh vom Stapel und tausche. Abgeworfene Ziehkarte: eine Karte aufdecken. 3 gleiche in einer Spalte verschwinden. Wenig Punkte sind gut. Wer die Runde beendet und nicht am niedrigsten ist, zählt doppelt. Ende ab 100.",
+f:"Lege passend zu Farbe oder Zeichen, sonst zieh eine Karte. ⊘ setzt aus, +2 und +4 lassen den Nächsten ziehen, W wählt die Farbe. Wer zuerst leer ist, gewinnt.",
+s:"Baut in der Mitte Stapel von 1 bis 12, ★ ist Joker. Spiele von Vorrat, Hand oder Ablage. Eine Handkarte auf eine Ablage beendet den Zug. Wer den Vorrat los ist, gewinnt.",
+l:"Alle spielen gleichzeitig. In die Mitte: erst 1, dann in derselben Farbe aufwärts bis 10. Wer zuerst den Vorrat los ist, beendet die Runde. Punkte: gelegte Karten minus 2 je Vorratskarte.",
+m:"Lege passend zu Farbe oder Wert, sonst zieh. 7: der Nächste zieht 2. 8: aussetzen. Bube: Farbe wünschen. Wer zuerst leer ist, gewinnt.",
+a:"Lege höhere Karten, gleich viele wie in der Mitte, oder passe. Gleiche Werte gehen beim Antippen mit. Der Letzte ist das Arschloch und tauscht in der nächsten Runde seine beste Karte mit der schlechtesten des Präsidenten.",
+d:"Jeder hat 6 Karten. Der Angreifer legt eine Karte, der Verteidiger schlägt sie höher in derselben Farbe oder mit Trumpf. Nachlegen darf der Angreifer nur Werte, die schon liegen. „Fertig“ beendet den Angriff, „Aufnehmen“ nimmt alles. Danach wird auf 6 nachgezogen. Wer als Letzter Karten hat, ist der Durak."};
+function menu(msg){
+clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
+ el("h1","","Kartentisch");
+ app.className="menu";const t=el("div","tiles");for(const g in names){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}
+ el("p","",msg||"Wähle ein Spiel.");
+ el("p","","Zweites Handy? Raumcode eingeben:");
+ const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
+ el("button","act","Beitreten",()=>join(i.value.trim()));
+}
+function lobby(g){
+ app.innerHTML="";el("h1","",names[g]);
+ el("button","act","Gegen Computer",()=>{mode="bot";me=0;S=deal(g,[0,0,0,0],4);render()});
+ el("button","act","Raum erstellen",()=>create(g));
+ app.className=g;el("p","",RULES[g]);
+ el("button","act","Zurück",()=>menu());
+}
+const nx=p=>(p+1)%S.P.length,isBot=q=>mode=="bot"?q!=0:q>=S.ids.length,nm=p=>p==me?"Du":(isBot(p)?"Computer ":"Spieler ")+(p+1);
+const mdoc=()=>db.doc("m"+S.key+"/"+myid);
+async function create(g){
+ await dbReady;if(!db)return menu("Online geht erst, wenn die Firebase-Werte eingetragen sind.");
+ const code=String(1000+Math.random()*9000|0);
+ mode="net";me=0;room=db.doc("rooms/"+code);S={g,lobby:true,ids:[myid],n:0,code,key:String(Date.now())};
+ try{await room.set({s:JSON.stringify(S)})}catch(e){return menu("Raum konnte nicht erstellt werden. Prüfe die Firestore-Regeln.")}
+ listen();
+}
+async function join(code){
+ await dbReady;if(!db||!/^\d{4}$/.test(code))return menu(db?"Der Code hat 4 Ziffern.":"Online geht hier nicht.");
+ try{const d=db.doc("rooms/"+code),snap=await d.get();if(!snap.exists)return menu("Raum nicht gefunden.");
+  const n=JSON.parse(snap.data().s);if(!n.lobby)return menu("Die Runde läuft schon.");if(n.ids.length>=10)return menu("Der Raum ist voll.");
+  mode="net";me=-1;room=d;S=n;await mdoc().set({a:[]});listen();
+ }catch(e){menu("Beitreten fehlgeschlagen. Prüfe die Firestore-Regeln.")}
+}
+function listen(){
+ if(me==0)stop2=db.collection("m"+S.key).onSnapshot(q=>q.docs.forEach(d=>{
+  if(S.lobby&&!S.ids.includes(d.id)&&S.ids.length<10){S.ids.push(d.id);save()}
+  const who=S.ids.indexOf(d.id),a=d.data().a;if(who<1||S.lobby)return;
+  for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
+ }));
+ render();stop=room.onSnapshot(snap=>{if(!snap.exists||me==0)return;const n=JSON.parse(snap.data().s);if(n.n>=S.n){S=n;me=S.ids.indexOf(myid);render()}},()=>{note="Verbindung verloren.";render()});
+}
+function send(m){sent.push(m);const d=mdoc(),data={a:[...sent]};queue=queue.then(()=>d.set(data)).catch(()=>{note="Zug nicht gesendet.";render()})}
+function act(f,...a){
+ if(f=="L"){const id=a[0]=="flip"?"":cardAt(me,...a);if(mode=="bot"||me==0)applyL(me,a[0],a[1],id);else send({a:[a[0],a[1]||0],id})}
+ else if(mode=="bot"||me==0)MOVES[f](...a);else send({f,a,n:S.n});
+}
+function save(){S.n++;if(mode=="net"){const data={s:JSON.stringify(S)},d=room;queue=queue.then(()=>d.set(data)).catch(()=>{note="Speichern fehlgeschlagen.";render()})}render()}
+function deal(g,total,N){
+ const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
+ if(g=="d"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(let v=6;v<=14;v++)d.push({c,v});shuffle(d);
+  S2.P=all(()=>d.splice(0,6));Object.assign(S2,{trump:d.length?d[0].c:"♥",table:[],att:0,def:1,max:6})}
+ else if(g=="a"){for(let k=0;k<(N>6?2:1);k++)for(let v=2;v<=14;v++)for(let j=0;j<4;j++)d.push(v);shuffle(d);
+  S2.P=all(()=>[]);d.forEach((c,i)=>S2.P[i%N].push(c));d.length=0;const o=S&&S.g=="a"&&S.out;
+  if(o){const w=S2.P[o[0]],v=S2.P[o[N-1]];w.sort((a,b)=>a-b);v.sort((a,b)=>a-b);const low=w.shift(),high=v.pop();w.push(high);v.push(low)}
+  S2.P.forEach(h=>h.sort((a,b)=>a-b));Object.assign(S2,{table:null,passed:[],out:[],turn:o?o[N-1]:0})}
+ else if(g=="m"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(const v of ["7","8","9","10","B","D","K","A"])d.push({c,v});shuffle(d);
+  S2.P=all(()=>d.splice(0,5));const top=d.pop();Object.assign(S2,{disc:[top],color:top.c,drew:false})}
+ else if(g=="s"){for(let v=1;v<=12;v++)for(let n=0;n<12;n++)d.push(v);for(let n=0;n<18;n++)d.push(0);shuffle(d);
+  Object.assign(S2,{P:all(()=>({stock:d.splice(0,N>4?8:15),hand:d.splice(0,5),side:[[],[],[],[]]})),build:[0,0,0,0],used:[]})}
+ else if(g=="l"){S2.mid=[];S2.P=all(()=>{const k=[];for(const c of "rgby")for(let v=1;v<=10;v++)k.push({c,v});shuffle(k);return{stock:k.splice(0,10),row:k.splice(0,3),deck:k,open:[]}})}
+ else if(g=="z"){[[-2,5],[-1,10],[0,15]].forEach(([v,n])=>{while(n--)d.push(v)});for(let v=1;v<=12;v++)for(let n=0;n<10;n++)d.push(v);
+  shuffle(d);S2.P=all(()=>Array.from({length:12},()=>({v:d.pop(),o:0,x:0})));Object.assign(S2,{ph:"start",hand:null,ender:null,disc:[d.pop()]})}
+ else{for(const c of "rgby")for(const v of [0,1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7,8,9,"⊘","⊘","+2","+2"])d.push({c,v});
+  for(let i=0;i<4;i++)d.push({c:"w",v:"W"},{c:"w",v:"+4"});shuffle(d);
+  S2.P=all(()=>d.splice(0,7));const k=d.findIndex(x=>x.c!="w"&&typeof x.v=="number");const top=d.splice(k,1)[0];
+  Object.assign(S2,{disc:[top],color:top.c,drew:false})}
+ S2.deck=d;return S2;
+}
+function pull(){if(!S.deck.length){const top=S.disc.pop();S.deck=shuffle(S.disc);S.disc=[top]}return S.deck.pop()}
+// Wolkenfeld
+const score=p=>S.P[p].reduce((s,c)=>s+(c.o&&!c.x?c.v:0),0);
+function columns(p){for(let c=0;c<4;c++){const col=[c,c+4,c+8].map(i=>S.P[p][i]);if(col.every(k=>k.o&&!k.x&&k.v==col[0].v)){col.forEach(k=>k.x=1);S.disc.push(col[0].v,col[0].v,col[0].v)}}}
+function swap(p,i,v){const c=S.P[p][i];S.disc.push(c.v);c.v=v;c.o=1}
+function endZ(p){
+ columns(p);if(S.ender==null&&S.P[p].every(c=>c.o||c.x))S.ender=p;
+ const e=S.ender;
+ if(e!=null&&nx(p)==e){S.P.forEach((a,q)=>{a.forEach(c=>c.o=1);columns(q)});const r=S.P.map((_,q)=>score(q));if(r[e]>0&&r.some((v,q)=>q!=e&&v<=r[e]))r[e]*=2;r.forEach((v,q)=>S.total[q]+=v);S.round=r;S.over=true}
+ else{S.turn=nx(p);S.ph="turn"}
+ save();
+}
+function tapZ(i){
+ const p=S.turn,c=S.P[p][i];if(c.x)return;
+ if(S.ph=="start"){if(c.o)return;c.o=1;if(S.P[p].filter(k=>k.o).length==2){S.turn=nx(p);if(S.P[S.turn].some(k=>k.o))S.ph="turn"}save()}
+ else if(S.ph=="place"){swap(p,i,S.hand);S.hand=null;endZ(p)}
+ else if(S.ph=="flip"&&!c.o){c.o=1;endZ(p)}
+}
+function deckZ(){if(S.ph!="turn")return;S.hand=pull();S.fromDisc=false;S.ph="place";save()}
+function discZ(){
+ if(S.ph=="turn"){S.hand=S.disc.pop();S.fromDisc=true;S.ph="place";save()}
+ else if(S.ph=="place"&&!S.fromDisc){S.disc.push(S.hand);S.hand=null;S.ph="flip";save()}
+}
+function botZ(){
+ const t0=S.turn,a=S.P[t0];
+ if(S.ph=="start"){const h=shuffle(a.map((c,i)=>c.o?-1:i).filter(i=>i>=0));return tapZ(h[0])}
+ const target=v=>{let best=-1,gain=1;for(let c=0;c<4;c++){const col=[c,c+4,c+8];if(v>0&&col.filter(i=>a[i].o&&!a[i].x&&a[i].v==v).length==2){const r=col.find(i=>!a[i].x&&(!a[i].o||a[i].v!=v));if(r!=null)return r}}
+  a.forEach((k,i)=>{const g=(k.o?k.v:5.5)-v;if(!k.x&&(k.o||v<=4)&&g>gain){gain=g;best=i}});return best};
+ let t=target(S.disc.at(-1));
+ if(t>=0&&S.disc.at(-1)<=5){swap(t0,t,S.disc.pop());return endZ(t0)}
+ const v=pull();t=target(v);
+ if(t<0){const h=shuffle(a.map((c,i)=>!c.o&&!c.x?i:-1).filter(i=>i>=0));if(h.length){S.disc.push(v);a[h[0]].o=1;return endZ(t0)}
+  a.forEach((c,i)=>{if(!c.x&&(t<0||c.v>a[t].v))t=i})}
+ swap(t0,t,v);endZ(t0);
+}
+// Letzte Karte
+const wild=c=>c.c=="w"||(S.g=="m"&&c.v=="B"),fits=c=>wild(c)||c.c==S.color||c.v===S.disc.at(-1).v;
+function playF(i,color){
+ const p=S.turn,c=S.P[p][i];if(!fits(c))return;
+ if(wild(c)&&!color){sel=i;return render()}
+ S.P[p].splice(i,1);S.disc.push(c);S.color=color||c.c;sel=null;S.drew=false;
+ const n=c.v=="+2"||(S.g=="m"&&c.v=="7")?2:c.v=="+4"?4:0;for(let k=0;k<n;k++){const x=pull();if(x)S.P[nx(p)].push(x)}
+ if(!S.P[p].length){S.over=true;S.total[p]++}
+ else S.turn=n||c.v=="⊘"||(S.g=="m"&&c.v=="8")?nx(nx(p)):nx(p);
+ if(S.over)S.win=p;
+ save();
+}
+function drawF(){if(S.drew)return;const c=pull();if(c)S.P[S.turn].push(c);if(c&&fits(c))S.drew=true;else S.turn=nx(S.turn);save()}
+function botF(){
+ const h=S.P[S.turn],i=h.findIndex(fits);if(i<0)return drawF();
+ const best=(S.g=="m"?"♠♥♦♣":"rgby").split("").sort((x,y)=>h.filter(c=>c.c==y).length-h.filter(c=>c.c==x).length)[0];
+ playF(i,wild(h[i])?best:null);
+}
+// Turmbau
+const fitsS=(v,i)=>v==0||v==S.build[i]+1;
+function draw5(p){const h=S.P[p].hand;while(h.length<5){if(!S.deck.length){S.deck=shuffle(S.used);S.used=[]}if(!S.deck.length)break;h.push(S.deck.pop())}}
+const source=(p,k,i)=>k=="stock"?S.P[p].stock:k=="hand"?S.P[p].hand:S.P[p].side[i];
+function playS(k,i,b){
+ const p=S.turn,a=source(p,k,i),at=k=="hand"?i:a.length-1;if(!a.length||!fitsS(a[at],b))return;
+ S.used.push(a.splice(at,1)[0]);sel=null;if(++S.build[b]==12)S.build[b]=0;
+ if(!S.P[p].stock.length){S.over=true;S.win=p;S.total[p]++}else if(!S.P[p].hand.length)draw5(p);
+ save();
+}
+function discardS(i,j){const p=S.turn;S.P[p].side[j].push(S.P[p].hand.splice(i,1)[0]);sel=null;S.turn=nx(p);draw5(S.turn);save()}
+function botS(){
+ const t=S.turn,P=S.P[t],src=[["stock",0],...P.side.map((_,i)=>["side",i]),...P.hand.map((_,i)=>["hand",i])];
+ for(const [k,i] of src){const a=source(t,k,i),v=k=="hand"?a[i]:a.at(-1);if(v==null)continue;const b=[0,1,2,3].find(b=>fitsS(v,b));if(b!=null)return playS(k,i,b)}
+ if(!P.hand.length){S.turn=nx(t);draw5(S.turn);return save()}
+ const i=P.hand.indexOf(Math.max(...P.hand)),e=P.side.findIndex(a=>!a.length);discardS(i,e<0?P.side.findIndex(a=>a.length==Math.min(...P.side.map(x=>x.length))):e);
+}
+const sv=v=>v==null?"":v||"★";
+function renderS(mine){
+ const A=S.P[me],on=k=>sel&&sel.k==k[0]&&sel.i==k[1];
+ S.P.forEach((B,q)=>{if(q!=me)opp(q,`Vorrat ${B.stock.length}, Ablagen, Hand`,[[sv(B.stock.at(-1)),"y"],...B.side.map(a=>[sv(a.at(-1)),a.length?"b":""]),...back(B.hand.length)])});
+ el("p","","Mitte (nächste Zahl)");const m=el("div","row");
+ S.build.forEach((n,b)=>card(m,n+1,"y",mine?()=>sel&&act("playS",sel.k,sel.i,b):null));
+ el("p","",S.over?(S.win==me?"Du gewinnst!":nm(S.win)+" gewinnt."):!mine?nm(S.turn)+" ist dran …":"Karte antippen, dann Ziel. Handkarte auf Ablage beendet den Zug.");
+ const pick=(row,v,k,i)=>{const b=card(row,sv(v),v==null?"":"b",mine?()=>{if(k=="side"&&sel&&sel.k=="hand")return act("discardS",sel.i,i);if(v!=null){sel={k,i};render()}}:null);if(on([k,i]))b.style.outline="4px solid #c6431f"};
+ el("p","",`Vorrat (${A.stock.length}) und Ablagen`);const r=el("div","row");pick(r,A.stock.at(-1),"stock",0);el("span","","|",null,r);A.side.forEach((a,i)=>pick(r,a.at(-1),"side",i));
+ el("p","","Deine Hand");const h=el("div","row");A.hand.forEach((v,i)=>pick(h,v,"hand",i));
+ again();
+}
+function again(){
+ if(!S.over)return;const done=S.g=="z"&&Math.max(...S.total)>=100;
+ if(mode=="bot"||me==0)el("button","act",done?"Neues Spiel":"Nächste Runde",()=>{sel=null;S=deal(S.g,done?S.P.map(()=>0):S.total,S.P.length);if(mode=="net")save();else render()});
+ else el("p","","Der Gastgeber startet die nächste Runde.");
+}
+// Ruckzuck
+const spot=c=>c.v==1?S.mid.length:S.mid.findIndex(m=>m.c==c.c&&m.v==c.v-1);
+function playL(p,k,i){
+ const P=S.P[p],c=k=="stock"?P.stock.at(-1):k=="row"?P.row[i]:P.open.at(-1);if(S.over||!c)return false;const t=spot(c);if(t<0)return false;
+ S.mid[t]=c;if(k=="stock")P.stock.pop();else if(k=="open")P.open.pop();else P.row[i]=P.stock.pop()||null;
+ if(!P.stock.length){S.over=true;clearInterval(li);li=null}
+ P.done=(P.done||0)+1;save();return true;
+}
+function flip(p){const P=S.P[p];if(!P.deck.length){P.deck=P.open.reverse();P.open=[];P.deck.unshift(P.deck.pop())}P.open.push(...P.deck.splice(-3).reverse())}
+const cardAt=(p,k,i)=>{const P=S.P[p],c=k=="stock"?P.stock.at(-1):k=="row"?P.row[i]:P.open.at(-1);return c?c.c+c.v:""};
+function applyL(p,k,i,id){if(S.over)return;if(k=="flip"){flip(p);save()}else if(cardAt(p,k,i)==id)playL(p,k,i)}
+let bl=0;
+function botL(){if(!S||S.over)return;const b=S.P.map((_,q)=>q).filter(isBot),q=b[bl++%b.length];if(playL(q,"stock",0)||[0,1,2].some(i=>playL(q,"row",i))||playL(q,"open",0))return;flip(q);save()}
+// Arschloch
+const al=v=>["B","D","K","A"][v-11]||String(v);
+function adv(p){let q=p;do q=nx(q);while(q!=S.table.by&&(!S.P[q].length||S.passed.includes(q)));if(q==S.table.by){S.table=null;S.passed=[];while(!S.P[q].length)q=nx(q)}S.turn=q}
+function playA(i){
+ const p=S.turn,h=S.P[p],v=h[i],same=h.filter(x=>x==v).length,k=S.table?S.table.k:same;
+ if(S.table&&(v<=S.table.v||same<k))return false;
+ h.splice(h.indexOf(v),k);if(!h.length)S.out.push(p);
+ if(S.out.length==S.P.length-1){S.out.push(S.P.findIndex(x=>x.length));S.over=true;S.win=S.out[0];S.total[S.win]++}
+ else{S.table={k,v,by:p};adv(p)}
+ save();return true;
+}
+function passA(){if(!S.table)return;S.passed.push(S.turn);adv(S.turn);save()}
+function botA(){if(!S.P[S.turn].some((_,i)=>playA(i)))passA()}
+function renderA(mine){
+ S.P.forEach((h,q)=>{if(q!=me)opp(q,`${h.length} Karten`+(S.passed.includes(q)?", passt":""),back(Math.min(h.length,9)))});
+ const m=el("div","row");m.style.minHeight="75px";if(S.table)for(let k=0;k<S.table.k;k++)card(m,al(S.table.v),"blk");
+ el("p","",S.over?`Präsident: ${nm(S.out[0])}. Arschloch: ${nm(S.out.at(-1))}.`:mine?"Du bist dran.":nm(S.turn)+" ist dran …");again();
+ if(mine&&S.table)el("button","act","Passen",()=>act("passA"));
+ fan(S.P[me].map((v,i)=>[al(v),"blk",mine?()=>act("playA",i):null]));
+}
+// Durak
+const nxA=p=>{let q=p;for(let k=0;k<S.P.length;k++){q=nx(q);if(S.P[q].length)break}return q};
+const beats=(c,a)=>c.c==a.c?c.v>a.v:c.c==S.trump;
+function legalD(c){const last=S.table.at(-1);if(S.turn==S.def)return !!last&&!last.d&&beats(c,last.a);return !S.table.length||S.table.length<S.max&&S.table.some(x=>x.a.v==c.v||x.d?.v==c.v)}
+function durP(i){const p=S.turn,c=S.P[p][i];if(!c||!legalD(c))return false;S.P[p].splice(i,1);
+ if(p==S.def){S.table.at(-1).d=c;S.turn=S.att;if(!S.P[p].length||!S.P[S.att].length)return boutEnd(false),true}else{S.table.push({a:c});S.turn=S.def}
+ save();return true}
+function durX(){if(S.table.length)boutEnd(S.turn==S.def)}
+function boutEnd(took){const D=S.def;if(took)S.table.forEach(x=>{S.P[D].push(x.a);if(x.d)S.P[D].push(x.d)});S.table=[];
+ const order=[S.att,...S.P.map((_,q)=>q).filter(q=>q!=S.att&&q!=D),D];order.forEach(q=>{while(S.P[q].length<6&&S.deck.length)S.P[q].push(S.deck.pop())});
+ const left=S.P.map((_,q)=>q).filter(q=>S.P[q].length);
+ if(!S.deck.length&&left.length<2){S.over=true;S.lose=left[0]??null;S.total.forEach((_,q)=>{if(q!=S.lose)S.total[q]++})}
+ else{S.att=!took&&S.P[D].length?D:nxA(D);S.def=nxA(S.att);S.turn=S.att;S.max=Math.min(6,S.P[S.def].length)}
+ save()}
+function botD(){const w=c=>c.v+(c.c==S.trump?20:0),o=S.P[S.turn].map((c,i)=>[w(c),i,c]).filter(x=>legalD(x[2])&&(S.turn==S.def||!S.table.length||x[0]<15)).sort((a,b)=>a[0]-b[0]);o.length?durP(o[0][1]):durX()}
+function renderD(mine){
+ S.P.forEach((h,q)=>{if(q!=me)opp(q,`${h.length} Karten`+(q==S.def?" 🛡️":q==S.att?" ⚔️":""),back(Math.min(h.length,9)))});
+ const face=(row,c)=>card(row,al(c.v)+c.c,col(c.c));
+ el("p","",`Trumpf ${S.trump}, noch ${S.deck.length} im Stapel`);const m=el("div","row");m.style.minHeight="100px";S.table.forEach(x=>{const k=el("div","pair",null,null,m);face(k,x.a);if(x.d)face(k,x.d)});
+ el("p","",S.over?(S.lose==null?"Unentschieden!":S.lose==me?"Du bist der Durak!":nm(S.lose)+" ist der Durak."):!mine?nm(S.turn)+" ist dran …":me==S.def?"🛡️ Schlage die Karte oder nimm auf.":"⚔️ Greif an.");again();
+ if(mine&&S.table.length)el("button","act",me==S.def?"Aufnehmen":"Fertig",()=>act("durX"));
+ fan(S.P[me].map((c,i)=>[al(c.v)+c.c,col(c.c)+(mine&&!legalD(c)?" dim":""),mine?()=>act("durP",i):null]));
+}
+function fan(cards){const f=el("div","fan"),n=cards.length,o=Math.max(4,(58-290/n)/2);cards.forEach(([v,c,fn],i)=>{const d=i-(n-1)/2,b=card(f,v,c,fn);b.style.margin=`0 -${o}px`;b.style.transform=`translateY(${d*d*Math.min(2,60/(n*n))}px) rotate(${d*Math.min(6,50/n)}deg)`})}
+function renderL(){
+ const A=S.P[me],pts=x=>(x.done||0)-2*x.stock.length;
+ S.P.forEach((B,q)=>{if(q!=me)opp(q,`Vorrat ${B.stock.length}`+(S.over?`, ${pts(B)} Punkte`:""),[B.stock.at(-1),...B.row].map(x=>x?[x.v,x.c]:["",""]))});
+ const m=el("div","row");m.style.minHeight="75px";S.mid.forEach(c=>card(m,c.v,c.c+(c.v==10?" gone":"")));
+ el("p","",S.over?`Stopp! Deine Punkte: ${pts(A)}`:note||"Tippe, was in die Mitte passt.");note="";
+ el("p","",`Vorrat (${A.stock.length}) und deine Reihe`);const r=el("div","row");
+ const c=(row,x,k,i)=>x?card(row,x.v,x.c,()=>act("L",k,i)):card(row,"","");
+ c(r,A.stock.at(-1),"stock",0);el("span","","|",null,r);A.row.forEach((x,i)=>c(r,x,"row",i));
+ const h=el("div","row");card(h,null,"back",()=>act("L","flip"));c(h,A.open.at(-1),"open",0);
+ again();
+}
+function opp(q,text,cards){const box=el("div","opp");el("p","",`${isBot(q)?"🤖":"🙂"} ${nm(q)}: ${text}`,null,box);const r=el("div","row",null,null,box);cards.forEach(([v,c])=>card(r,v,c))}
+const back=n=>Array.from({length:n},()=>[null,"back"]);
+const col=c=>"♥♦".includes(c)?"red":"blk",lbl=c=>S.g=="m"?c.v+c.c:c.v;
+function card(parent,v,cls,fn){const b=el("button","c "+cls,v,fn,parent);if(v!=null&&v!==""&&String(v).length<4)b.dataset.v=v;if(v==null)b.setAttribute("aria-label","Verdeckte Karte");return b}
+const zc=v=>v<0?"neg":v==0?"null":v<5?"low":v<9?"mid":"high";
+const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX};
+let open=false;
+function render(){
+ paint();if(!S)return;const d=el("details","rules");el("summary","","📖 Regeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
+}
+function paint(){
+ clearTimeout(timer);if(!S)return;app.innerHTML="";app.className=S.g;
+ el("button","act","Menü",()=>menu());
+ if(S.lobby){el("h2","","Raumcode "+S.code);el("p","",`${S.ids.length} von 10 Spielern sind da.`);
+  if(me==0&&S.ids.length>1)el("button","act","Spiel starten",()=>{const N=Math.max(4,S.ids.length);S=deal(S.g,Array(N).fill(0),N);save()});
+  else el("p","",me==0?"Warte auf Mitspieler …":"Der Gastgeber startet das Spiel.");return}
+ if(me<0){el("p","","Die Runde hat ohne dich begonnen.");return}
+ if(S.g=="l"){if(!S.over&&!li&&(mode=="bot"||me==0)&&S.P.some((_,q)=>isBot(q)))li=setInterval(botL,1000);return renderL()}
+ const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD}[S.g],800)};
+ if(S.g=="a"){renderA(mine);return bot()}
+ if(S.g=="d"){renderD(mine);return bot()}
+ if(S.g=="s"){renderS(mine);return bot()}
+ const grid=(p,parent)=>{const g=el("div","grid",null,null,parent);S.P[p].forEach((c,i)=>card(g,c.o?c.v:null,(c.o?zc(c.v):"back")+(c.x?" gone":""),mine&&p==me?()=>act("tapZ",i):null))};
+ const others=el("div",!z?"":S.P.length>2?"others":"small");
+ S.P.forEach((a,q)=>{if(q==me)return;if(!z)return opp(q,`${a.length} Karten`,back(a.length));const box=el("div","",null,null,others);el("p","",z?`${nm(q)}: ${score(q)} | ${S.total[q]}`:`${nm(q)}: ${a.length} Karten`,null,box);if(z)grid(q,box)});
+ const piles=el("div","row"),top=S.disc.at(-1);
+ card(piles,null,"back",mine?()=>act(z?"deckZ":"drawF"):null);
+ if(z){card(piles,top??"",top==null?"":zc(top),mine?()=>act("discZ"):null);if(S.hand!=null){el("span","","Gezogen:",null,piles);card(piles,S.hand,zc(S.hand))}}
+ else card(piles,lbl(top),S.g=="m"?col(top.c):S.color);if(S.g=="m")el("span","",`Farbe: ${S.color}`,null,piles);
+ let t=!mine?nm(S.turn)+" ist dran …":z?{start:"Decke 2 Karten auf.",turn:"Stapel (links) oder Ablage nehmen.",place:S.fromDisc?"Tippe die Karte an, die du ersetzt.":"Karte tauschen oder auf die Ablage tippen.",flip:"Decke eine Karte auf."}[S.ph]:S.drew?"Du kannst jetzt legen.":"Lege eine Karte oder ziehe vom Stapel.";
+ if(S.over)t=z?"Runde: "+S.round.map((v,q)=>nm(q)+" "+v).join(", ")+(Math.max(...S.total)>=100?". Sieger: "+nm(S.total.indexOf(Math.min(...S.total))):""):S.win==me?"Du gewinnst!":nm(S.win)+" gewinnt.";
+ el("p","",note||t);note="";again();
+ if(z){el("p","",`Du: ${score(me)} offen, ${S.total[me]} gesamt`);grid(me)}
+ else{if(sel!=null&&mine){const r=el("div","row");for(const [c,n] of S.g=="m"?[..."♠♥♦♣"].map(x=>[x,x]):[["r","Rot"],["g","Grün"],["b","Blau"],["y","Gelb"]])card(r,n,S.g=="m"?col(c):c,()=>act("playF",sel,c)).style.fontSize=".9rem"}
+  fan(S.P[me].map((c,i)=>[lbl(c),S.g=="m"?col(c.c):c.c,mine?()=>act("playF",i):null]));if(mine)[...app.querySelectorAll?.(".fan .c")||[]].forEach((b,i)=>{if(!fits(S.P[me][i]))b.style.opacity=.55})}
+ bot();
+}
+menu();
+</script></body></html>
