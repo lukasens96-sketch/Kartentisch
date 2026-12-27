@@ -4,6 +4,10 @@
 <title>Kartentisch</title>
 <meta name="claude:search" content="Kartenspiel-Sammlung im Browser mit Menü. Wolkenfeld, Letzte Karte, Turmbau und Ruckzuck, gegen den Computer oder zu zweit an zwei Handys mit einem Raumcode.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5b2bd9">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 <style>
 :root{box-sizing:border-box;--bg:#e8eef7;--ink:#172345;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a33;--ink:#eef2ff;color-scheme:dark}}
