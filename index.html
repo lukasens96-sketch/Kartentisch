@@ -55,10 +55,10 @@ h1{font-size:2.4rem;margin:8px;color:#ffd43b;text-shadow:0 4px 0 #14123a}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const app=document.getElementById("app");
-const myid="p"+Math.random().toString(36).slice(2,10);let stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
+const myid="p"+Math.random().toString(36).slice(2,10);let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
 // Hier die Werte aus der Firebase-Konsole eintragen:
 const firebaseConfig={apiKey:"AIzaSyDq6F8-v9nwTiosUJmdRixEPZOkSHEdojI",authDomain:"kartenspiel-36442.firebaseapp.com",projectId:"kartenspiel-36442",appId:"1:646083633797:web:10b95c1df72c3d7982ffec"};
-if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore()}
+if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore();db.settings({experimentalForceLongPolling:true,merge:true})}
 const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
@@ -71,10 +71,10 @@ m:"Lege passend zu Farbe oder Wert, sonst zieh. 7: der Nächste zieht 2. 8: auss
 a:"Lege höhere Karten, gleich viele wie in der Mitte, oder passe. Gleiche Werte gehen beim Antippen mit. Der Letzte ist das Arschloch und tauscht in der nächsten Runde seine beste Karte mit der schlechtesten des Präsidenten.",
 d:"Jeder hat 6 Karten. Der Angreifer legt eine Karte, der Verteidiger schlägt sie höher in derselben Farbe oder mit Trumpf. Nachlegen darf der Angreifer nur Werte, die schon liegen. „Fertig“ beendet den Angriff, „Aufnehmen“ nimmt alles. Danach wird auf 6 nachgezogen. Wer als Letzter Karten hat, ist der Durak."};
 function menu(msg){
-clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
+clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
  el("h1","","Kartentisch");
  app.className="menu";const t=el("div","tiles");for(const g in names){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}
- el("p","",msg||"Wähle ein Spiel.");
+ el("p","",msg||"Wähle ein Spiel. (Version 3)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
@@ -103,12 +103,17 @@ async function join(code){
  }catch(e){menu("Beitreten fehlgeschlagen. Prüfe die Firestore-Regeln.")}
 }
 function listen(){
- if(me==0)stop2=db.collection("m"+S.key).onSnapshot(q=>q.docs.forEach(d=>{
+ const onMoves=q=>{if(!S)return;q.docs.forEach(d=>{
   if(S.lobby&&!S.ids.includes(d.id)&&S.ids.length<10){S.ids.push(d.id);save()}
   const who=S.ids.indexOf(d.id),a=d.data().a;if(who<1||S.lobby)return;
   for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
- }));
- render();stop=room.onSnapshot(snap=>{if(!snap.exists||me==0)return;const n=JSON.parse(snap.data().s);if(n.n>=S.n){S=n;me=S.ids.indexOf(myid);render()}},()=>{note="Verbindung verloren.";render()});
+ })};
+ const onRoom=snap=>{if(!S||!snap.exists||me==0)return;const n=JSON.parse(snap.data().s);if(n.n>S.n){S=n;me=S.ids.indexOf(myid);render()}};
+ const fail=()=>{note="Verbindung hakt …";if(S)render()};
+ const moves=me==0?db.collection("m"+S.key):null,host=me==0;
+ if(host)stop2=moves.onSnapshot(onMoves,fail);else stop=room.onSnapshot(onRoom,fail);
+ if(window.setInterval)poll=window.setInterval(()=>{(host?moves.get().then(onMoves):room.get().then(onRoom)).catch(fail)},2500);
+ render();
 }
 function send(m){sent.push(m);const d=mdoc(),data={a:[...sent]};queue=queue.then(()=>d.set(data)).catch(()=>{note="Zug nicht gesendet.";render()})}
 function act(f,...a){
