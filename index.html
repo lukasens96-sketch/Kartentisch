@@ -51,6 +51,12 @@ h1{font-size:2.4rem;margin:8px;color:#ffd43b;text-shadow:0 4px 0 #14123a}
 .act:active,.tile:active{transform:translateY(4px);box-shadow:none}
 .pair{display:flex;flex-direction:column}.pair .c+.c{margin:-40px 0 0 14px}.c.dim{filter:brightness(.7)}
 .rules{margin-top:18px;background:#0005;border-radius:14px;padding:10px}
+.board{display:grid;gap:3px}.board button{aspect-ratio:1;background:#fff;font-size:1.5rem;padding:0;border-radius:6px}
+.board .sea{background:#bfe3ff;color:#14123a;font-size:1rem}.board .mini{font-size:.7rem}
+.die{font-size:3rem;background:#fff;color:#14123a;width:60px;line-height:1.2;padding:0}.die.held{background:#ffd43b;outline:3px solid #fff}
+.cat{display:block;width:100%;margin:4px 0;padding:8px;background:#fff;color:#14123a}
+.word{display:block;width:100%;box-sizing:border-box;margin:6px 0}
+.board .sunk{background:#14123a}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -58,12 +64,16 @@ const app=document.getElementById("app");
 const myid="p"+Math.random().toString(36).slice(2,10);let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
 // Hier die Werte aus der Firebase-Konsole eintragen:
 const firebaseConfig={apiKey:"AIzaSyDq6F8-v9nwTiosUJmdRixEPZOkSHEdojI",authDomain:"kartenspiel-36442.firebaseapp.com",projectId:"kartenspiel-36442",appId:"1:646083633797:web:10b95c1df72c3d7982ffec"};
-if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore();db.settings({experimentalForceLongPolling:true,merge:true})}
+if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore();}
 const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
-const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak"},ICON={z:"🔢",f:"🌈",s:"🏗️",l:"⚡",m:"🃏",a:"👑",d:"⚔️"};
-const RULES={z:"Jeder hat 12 Karten, 2 werden aufgedeckt. Nimm die Ablagekarte oder zieh vom Stapel und tausche. Abgeworfene Ziehkarte: eine Karte aufdecken. 3 gleiche in einer Spalte verschwinden. Wenig Punkte sind gut. Wer die Runde beendet und nicht am niedrigsten ist, zählt doppelt. Ende ab 100.",
+const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={x:"🌍",b:"🚢",v:"🔴",w:"🎲",t:"❌",z:"🔢",f:"🌈",s:"🏗️",l:"⚡",m:"🃏",a:"👑",d:"⚔️"};
+const RULES={x:"Alle schreiben gleichzeitig Wörter mit dem Buchstaben. Wer fertig ist, drückt Stopp. Allein gesagt 20, einzigartig 10, doppelt 5 Punkte. Ob ein Wort gilt, prüft ihr selbst.",
+b:"Zu zweit. Setze zuerst deine Schiffe (4, 3, 3, 2, 2 Felder) und tippe auf Spiel starten. Tippe aufs Meer des Gegners. Nach einem Treffer darfst du nochmal.",
+v:"Zu zweit. Tippe eine Spalte an. Wer zuerst 4 in einer Reihe hat, gewinnt.",
+w:"Bis zu 3 Würfe. Tippe Würfel an, um sie zu halten. Dann wähle ein freies Feld. Ab 63 oben gibt es 35 Bonus.",
+t:"Zu zweit. 3 in einer Reihe gewinnt.",z:"Jeder hat 12 Karten, 2 werden aufgedeckt. Nimm die Ablagekarte oder zieh vom Stapel und tausche. Abgeworfene Ziehkarte: eine Karte aufdecken. 3 gleiche in einer Spalte verschwinden. Wenig Punkte sind gut. Wer die Runde beendet und nicht am niedrigsten ist, zählt doppelt. Ende ab 100.",
 f:"Lege passend zu Farbe oder Zeichen, sonst zieh eine Karte. ⊘ setzt aus, +2 und +4 lassen den Nächsten ziehen, W wählt die Farbe. Wer zuerst leer ist, gewinnt.",
 s:"Baut in der Mitte Stapel von 1 bis 12, ★ ist Joker. Spiele von Vorrat, Hand oder Ablage. Eine Handkarte auf eine Ablage beendet den Zug. Wer den Vorrat los ist, gewinnt.",
 l:"Alle spielen gleichzeitig. In die Mitte: erst 1, dann in derselben Farbe aufwärts bis 10. Wer zuerst den Vorrat los ist, beendet die Runde. Punkte: gelegte Karten minus 2 je Vorratskarte.",
@@ -74,7 +84,7 @@ function menu(msg){
 clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
  el("h1","","Kartentisch");
  app.className="menu";const t=el("div","tiles");for(const g in names){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}
- el("p","",msg||"Wähle ein Spiel. (Version 3)");
+ el("p","",msg||"Wähle ein Spiel. (Version 8)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
@@ -92,7 +102,8 @@ async function create(g){
  await dbReady;if(!db)return menu("Online geht erst, wenn die Firebase-Werte eingetragen sind.");
  const code=String(1000+Math.random()*9000|0);
  mode="net";me=0;room=db.doc("rooms/"+code);S={g,lobby:true,ids:[myid],n:0,code,key:String(Date.now())};
- try{await room.set({s:JSON.stringify(S)})}catch(e){return menu("Raum konnte nicht erstellt werden. Prüfe die Firestore-Regeln.")}
+ app.innerHTML="";el("p","","Raum wird erstellt …");
+ try{await Promise.race([room.set({s:JSON.stringify(S)}),new Promise((_,no)=>setTimeout(()=>no({code:"Zeitüberschreitung, keine Antwort der Datenbank"}),12000))])}catch(e){return menu("Raum konnte nicht erstellt werden: "+(e.code||e.message))}
  listen();
 }
 async function join(code){
@@ -106,7 +117,7 @@ function listen(){
  const onMoves=q=>{if(!S)return;q.docs.forEach(d=>{
   if(S.lobby&&!S.ids.includes(d.id)&&S.ids.length<10){S.ids.push(d.id);save()}
   const who=S.ids.indexOf(d.id),a=d.data().a;if(who<1||S.lobby)return;
-  for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
+  for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.f=="slf"){if(m.n==S.round)slf(who,...m.a)}else if(m.f=="ready"){if(m.n==S.round&&who<2)ready(who,...m.a)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
  })};
  const onRoom=snap=>{if(!S||!snap.exists||me==0)return;const n=JSON.parse(snap.data().s);if(n.n>S.n){S=n;me=S.ids.indexOf(myid);render()}};
  const fail=()=>{note="Verbindung hakt …";if(S)render()};
@@ -122,8 +133,14 @@ function act(f,...a){
 }
 function save(){S.n++;if(mode=="net"){const data={s:JSON.stringify(S)},d=room;queue=queue.then(()=>d.set(data)).catch(()=>{note="Speichern fehlgeschlagen.";render()})}render()}
 function deal(g,total,N){
+ if("tvb".includes(g)){N=2;total=total.slice(0,2)}
+ if(g=="x"){N=mode=="net"?Math.max(4,S.ids.length):4;total=Array.from({length:N},(_,i)=>total[i]||0)}
  const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
- if(g=="d"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(let v=6;v<=14;v++)d.push({c,v});shuffle(d);
+ if(g=="t"||g=="v"){const w=g=="t"?3:7,h=g=="t"?3:6;S2.P=[0,1];Object.assign(S2,{w,h,k:g=="t"?3:4,b:Array(w*h).fill(0),win:null})}
+ else if(g=="b"){S2.P=[0,1].map(q=>({ships:isBot(q)?fleet():null,shot:Array(64).fill(0)}));Object.assign(S2,{win:null,ph:"place",round:Date.now()})}
+ else if(g=="w"){S2.P=all(()=>({pts:Array(13).fill(null)}));Object.assign(S2,{dice:[1,1,1,1,1],rolls:0})}
+ else if(g=="x"){S2.P=all(()=>0);Object.assign(S2,{letter:"ABDEFGHKLMNPRSTW"[Math.random()*16|0],ph:"write",round:Date.now()});S2.ans=all((_,q)=>isBot(q)?botWords(S2.letter):null)}
+ else if(g=="d"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(let v=6;v<=14;v++)d.push({c,v});shuffle(d);
   S2.P=all(()=>d.splice(0,6));Object.assign(S2,{trump:d.length?d[0].c:"♥",table:[],att:0,def:1,max:6})}
  else if(g=="a"){for(let k=0;k<(N>6?2:1);k++)for(let v=2;v<=14;v++)for(let j=0;j<4;j++)d.push(v);shuffle(d);
   S2.P=all(()=>[]);d.forEach((c,i)=>S2.P[i%N].push(c));d.length=0;const o=S&&S.g=="a"&&S.out;
@@ -285,6 +302,86 @@ function renderD(mine){
  if(mine&&S.table.length)el("button","act",me==S.def?"Aufnehmen":"Fertig",()=>act("durX"));
  fan(S.P[me].map((c,i)=>[al(c.v)+c.c,col(c.c)+(mine&&!legalD(c)?" dim":""),mine?()=>act("durP",i):null]));
 }
+const end=w=>{S.over=true;S.win=w;if(w!=null)S.total[w]++};
+const result=()=>S.win==null?"Unentschieden!":S.win==me?"Du gewinnst!":nm(S.win)+" gewinnt.";
+function grid(cols,cells){const g=el("div","board");g.style.gridTemplateColumns=`repeat(${cols},1fr)`;cells.forEach(([t,fn,c])=>el("button",c||"",t,fn,g))}
+// Vier in einer Reihe und Tic-Tac-Toe
+function wins(b,p){const{w,h,k}=S;return b.some((_,i)=>[[1,0],[0,1],[1,1],[-1,1]].some(([dx,dy])=>{for(let j=0;j<k;j++){const x=i%w+dx*j,y=(i/w|0)+dy*j;if(x<0||x>=w||y>=h||b[y*w+x]!=p)return false}return true}))}
+function spotG(i){if(S.g=="t")return S.b[i]?-1:i;for(let y=S.h-1;y>=0;y--){const j=y*S.w+i%S.w;if(!S.b[j])return j}return -1}
+function playG(i){const j=spotG(i),p=S.turn;if(j<0||S.over)return;S.b[j]=p+1;if(wins(S.b,p+1))end(p);else if(S.b.every(Boolean))end(null);else S.turn=1-p;save()}
+function botG(){const free=[...new Set(S.b.map((_,i)=>spotG(i)).filter(j=>j>=0))];const would=p=>free.find(j=>{const b=[...S.b];b[j]=p;return wins(b,p)});
+ playG(would(S.turn+1)??would(2-S.turn)??shuffle(free).sort((a,b)=>Math.abs(a%S.w-S.w/2+.5)-Math.abs(b%S.w-S.w/2+.5))[Math.random()<.7?0:free.length-1])}
+function renderG(mine){el("p","",S.over?result():mine?"Du bist dran "+(me?"🟡":"🔴"):nm(S.turn)+" ist dran …");again();
+ grid(S.w,S.b.map((v,i)=>[v?(S.g=="t"?["❌","⭕"][v-1]:["🔴","🟡"][v-1]):"",mine?()=>act("playG",i):null]))}
+// Schiffe versenken
+function fleet(){const f=Array(64).fill(0);[4,3,3,2,2].forEach((len,n)=>{for(;;){const h=Math.random()<.5,x=Math.random()*(h?9-len:8)|0,y=Math.random()*(h?8:9-len)|0,c=Array.from({length:len},(_,i)=>(y+(h?0:i))*8+x+(h?i:0));if(c.every(j=>!f[j])){c.forEach(j=>f[j]=n+1);break}}});return f}
+const SIZES=[4,3,3,2,2],sunk=(fleetOf,shooter,k)=>fleetOf.ships.every((v,j)=>v!=k||shooter.shot[j]);
+function shoot(i){const p=S.turn,E=S.P[1-p],A=S.P[p];if(S.ph=="place"||A.shot[i]||S.over)return;A.shot[i]=E.ships[i]?2:1;const k=E.ships[i];S.msg=k&&sunk(E,A,k)?{by:p,len:SIZES[k-1]}:null;if(E.ships.every((v,j)=>!v||A.shot[j]))end(p);else if(!E.ships[i])S.turn=1-p;save()}
+function botShoot(){const s=S.P[S.turn].shot,free=shuffle(s.map((v,i)=>v?-1:i).filter(i=>i>=0));shoot(free.find(i=>[i-8,i+8,i%8?i-1:-1,i%8<7?i+1:-1].some(j=>s[j]==2))??free[0])}
+function ready(p,json){if(S.g!="b"||S.ph!="place"||S.P[p].ships)return;S.P[p].ships=JSON.parse(json);if(S.P.every(q=>q.ships))S.ph="play";save()}
+let setF=[],setRound=0,across=true;
+function renderPlace(){if(setRound!=S.round){setF=Array(64).fill(0);setRound=S.round}
+ if(S.P[me].ships||sentRound==S.round){el("p","","Warte, bis der Gegner seine Schiffe gesetzt hat …");return}
+ const sizes=[4,3,3,2,2],n=new Set(setF.filter(Boolean)).size;
+ el("p","",n<5?`Tippe das erste Feld für das Schiff mit ${sizes[n]} Feldern.`:"Alle Schiffe stehen.");
+ el("button","act",across?"Richtung: quer ➡️":"Richtung: hoch ⬇️",()=>{across=!across;render()});
+ grid(8,setF.map((v,i)=>[v?"🚢":"",()=>{if(n>4)return;const c=Array.from({length:sizes[n]},(_,k)=>i+k*(across?1:8));
+  if(c.every(j=>j<64&&!setF[j]&&(!across||(j/8|0)==(i/8|0)))){c.forEach(j=>setF[j]=n+1);render()}},"sea"]));
+ el("button","act","Zufällig",()=>{setF=fleet();render()});el("button","act","Neu",()=>{setF=Array(64).fill(0);render()});
+ if(n==5)el("button","act","Spiel starten",()=>{const v=JSON.stringify(setF);if(mode=="bot"||me==0)ready(me,v);else{sentRound=S.round;send({f:"ready",a:[v],n:S.round});render()}})}
+function renderB(mine){if(S.ph=="place")return renderPlace();const A=S.P[me],E=S.P[1-me];el("p","",S.over?result():mine?"Schieß! 🎯":nm(S.turn)+" schießt …");again();
+ if(S.msg)el("h2","",S.msg.by==me?`💥 ${S.msg.len}er versenkt!`:`Dein ${S.msg.len}er wurde versenkt.`);
+ el("p","","Noch zu versenken: "+(SIZES.filter((_,k)=>!sunk(E,A,k+1)).map(l=>l+"er").join(", ")||"nichts"));
+ grid(8,A.shot.map((v,i)=>[v==2?(sunk(E,A,E.ships[i])?"☠️":"💥"):v?"•":"",mine&&!v?()=>act("shoot",i):null,"sea"+(v==2&&sunk(E,A,E.ships[i])?" sunk":"")]));el("p","","Deine Flotte");
+ grid(8,A.ships.map((v,i)=>[E.shot[i]==2?(sunk(A,E,v)?"☠️":"💥"):E.shot[i]?"•":v?"🚢":"",null,"sea mini"]))}
+// Würfelpoker
+const CATS=["Einser","Zweier","Dreier","Vierer","Fünfer","Sechser","Dreierpasch","Viererpasch","Full House","Kleine Straße","Große Straße","Fünfling","Chance"];
+function worth(c,d=S.dice){const n=[1,2,3,4,5,6].map(v=>d.filter(x=>x==v).length),sum=d.reduce((a,b)=>a+b),max=Math.max(...n),run=n.map(x=>x?1:0).join("");
+ return c<6?n[c]*(c+1):c==6?(max>2?sum:0):c==7?(max>3?sum:0):c==8?(n.includes(3)&&n.includes(2)?25:0):c==9?(run.includes("1111")?30:0):c==10?(run.includes("11111")?40:0):c==11?(max==5?50:0):sum}
+const sumW=p=>{const a=S.P[p].pts,up=a.slice(0,6).reduce((x,y)=>x+y,0);return a.reduce((x,y)=>x+y,0)+(up>=63?35:0)};
+function roll(hold){if(S.rolls>=3)return;S.dice=S.dice.map((v,i)=>S.rolls&&hold[i]=="1"?v:1+(Math.random()*6|0));S.rolls++;save()}
+function take(c){const p=S.turn;if(!S.rolls||S.P[p].pts[c]!=null)return;S.P[p].pts[c]=worth(c);S.rolls=0;sel=null;
+ if(S.P.every(q=>q.pts.every(v=>v!=null))){const r=S.P.map((_,q)=>sumW(q));end(r.indexOf(Math.max(...r)))}else S.turn=nx(p);save()}
+function botW(){if(S.rolls<3){const best=[...S.dice].sort((a,b)=>S.dice.filter(x=>x==b).length-S.dice.filter(x=>x==a).length||b-a)[0];return roll(S.dice.map(v=>v==best?"1":"0").join(""))}
+ const free=S.P[S.turn].pts.map((v,i)=>v==null?i:-1).filter(i=>i>=0);take(free.sort((a,b)=>worth(b)-worth(a)||a-b)[0])}
+function renderW(mine){if(!mine||!S.rolls||typeof sel!="string")sel="00000";
+ el("p","",S.over?result():mine?`Du bist dran, Wurf ${S.rolls} von 3`:nm(S.turn)+" würfelt …");again();
+ const r=el("div","row");S.dice.forEach((v,i)=>{const b=el("button","die"+(sel[i]=="1"?" held":""),S.rolls?"⚀⚁⚂⚃⚄⚅"[v-1]:"?",mine&&S.rolls?()=>{sel=sel.slice(0,i)+(sel[i]=="1"?"0":"1")+sel.slice(i+1);render()}:null,r)});
+ if(mine&&S.rolls<3)el("button","act","Würfeln",()=>act("roll",sel));
+ S.P.forEach((_,q)=>el("p","",`${nm(q)}: ${sumW(q)} Punkte`));
+ CATS.forEach((n,c)=>{const v=S.P[me].pts[c],can=mine&&S.rolls&&v==null;el("button","cat",`${n}: ${v??(can?"→ "+worth(c):"–")}`,can?()=>act("take",c):null)})}
+// Stadt Land Fluss
+const WORDS={A:"Aachen/Augsburg,Ägypten|Albanien/Argentinien,Aller/Amazonas,Anna/Alex,Affe/Adler,Arzt/Apotheker",
+B:"Berlin/Bremen,Belgien/Brasilien,Bode/Brahmaputra,Ben/Berta,Bär/Biber,Bäcker/Busfahrer",
+D:"Dortmund/Dresden,Dänemark/Deutschland,Donau/Drau,David/Doris,Dachs/Delfin,Dachdecker/Drucker",
+E:"Essen/Erfurt,England/Estland,Elbe/Ems,Emma/Emil,Esel/Elefant,Elektriker/Erzieher",
+F:"Freiburg/Frankfurt,Finnland/Frankreich,Fulda/Fuhse,Finn/Frieda,Fuchs/Frosch,Friseur/Förster",
+G:"Göttingen/Gera,Griechenland/Ghana,Ganges/Glan,Georg/Greta,Gans/Giraffe,Gärtner/Glaser",
+H:"Hamburg/Hannover,Honduras/Haiti,Havel/Hunte,Hanna/Henry,Hase/Hund,Hebamme/Handwerker",
+K:"Köln/Kiel,Kanada/Kroatien,Kongo/Kocher,Karl/Klara,Katze/Kuh,Koch/Kellner",
+L:"Leipzig/Lübeck,Lettland/Luxemburg,Lahn/Leine,Lena/Leon,Löwe/Luchs,Lehrer/Lackierer",
+M:"München/Mainz,Mexiko/Malta,Main/Mosel,Mia/Max,Maus/Marder,Maurer/Maler",
+N:"Nürnberg/Neuss,Norwegen/Nepal,Nil/Neckar,Noah/Nina,Nashorn/Nilpferd,Notar/Näherin",
+P:"Paris/Potsdam,Polen/Peru,Po/Peene,Paul/Pia,Pferd/Pinguin,Polizist/Pilot",
+R:"Rostock/Rom,Rumänien/Russland,Rhein/Ruhr,Ronja/Robin,Reh/Rabe,Richter/Reporter",
+S:"Stuttgart/Siegen,Spanien/Schweden,Saale/Spree,Sara/Simon,Schaf/Schwein,Schreiner/Schneider",
+T:"Trier/Tübingen,Türkei/Tschechien,Themse/Trave,Tim/Tina,Tiger/Taube,Tischler/Taxifahrer",
+W:"Wien/Wuppertal,Weißrussland,Weser/Werra,Willi/Wanda,Wolf/Wal,Winzer/Wirt"};
+const botWords=l=>WORDS[l].split(",").map(x=>Math.random()<.75?shuffle(x.split(/[\/|]/))[0]:"");
+const TOPICS=["Stadt","Land","Fluss","Name","Tier","Beruf"];let draft=[],draftRound=0,sentRound=0;
+function slf(p,json){if(S.g!="x"||S.ph=="done"||S.ans[p])return;S.ans[p]=JSON.parse(json);S.ph="stop";if(S.ans.every(Boolean))score_();save()}
+function score_(){const ok=w=>w&&w.trim().toUpperCase().startsWith(S.letter),key=w=>w.trim().toLowerCase();S.pts=S.ans.map(()=>0);
+ TOPICS.forEach((_,t)=>{const words=S.ans.map(a=>a&&ok(a[t])?key(a[t]):null),n=words.filter(Boolean).length;words.forEach((w,p)=>{if(w)S.pts[p]+=words.filter(x=>x==w).length>1?5:n==1&&S.ans.length>1?20:10})});
+ S.pts.forEach((v,p)=>S.total[p]+=v);S.ph="done";S.over=true}
+function finishX(){S.ans=S.ans.map(a=>a||[]);score_();save()}
+function renderX(){if(draftRound!=S.round){draft=[];draftRound=S.round}
+ const submit=()=>{const v=JSON.stringify(TOPICS.map((_,t)=>draft[t]||""));if(mode=="bot"||me==0)slf(me,v);else{sentRound=S.round;send({f:"slf",a:[v],n:S.round})}};
+ el("h1","",S.letter);
+ if(S.ph=="done"){S.ans.forEach((a,p)=>el("p","",`${nm(p)}: ${S.pts[p]} (gesamt ${S.total[p]}) – ${a.filter(Boolean).join(", ")}`));return again()}
+ if(S.ans[me]||sentRound==S.round){el("p","","Warte auf die anderen …");if(me==0)el("button","act","Jetzt auswerten",finishX);return}
+ if(S.ph=="stop")return void setTimeout(submit,50);
+ TOPICS.forEach((n,t)=>{const i=el("input","word");i.placeholder=n;i.value=draft[t]||"";i.oninput=()=>draft[t]=i.value});
+ el("button","act","Stopp!",submit)}
 function fan(cards){const f=el("div","fan"),n=cards.length,o=Math.max(4,(58-290/n)/2);cards.forEach(([v,c,fn],i)=>{const d=i-(n-1)/2,b=card(f,v,c,fn);b.style.margin=`0 -${o}px`;b.style.transform=`translateY(${d*d*Math.min(2,60/(n*n))}px) rotate(${d*Math.min(6,50/n)}deg)`})}
 function renderL(){
  const A=S.P[me],pts=x=>(x.done||0)-2*x.stock.length;
@@ -302,7 +399,7 @@ const back=n=>Array.from({length:n},()=>[null,"back"]);
 const col=c=>"♥♦".includes(c)?"red":"blk",lbl=c=>S.g=="m"?c.v+c.c:c.v;
 function card(parent,v,cls,fn){const b=el("button","c "+cls,v,fn,parent);if(v!=null&&v!==""&&String(v).length<4)b.dataset.v=v;if(v==null)b.setAttribute("aria-label","Verdeckte Karte");return b}
 const zc=v=>v<0?"neg":v==0?"null":v<5?"low":v<9?"mid":"high";
-const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX};
+const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take};
 let open=false;
 function render(){
  paint();if(!S)return;const d=el("details","rules");el("summary","","📖 Regeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
@@ -315,9 +412,11 @@ function paint(){
   else el("p","",me==0?"Warte auf Mitspieler …":"Der Gastgeber startet das Spiel.");return}
  if(me<0){el("p","","Die Runde hat ohne dich begonnen.");return}
  if(S.g=="l"){if(!S.over&&!li&&(mode=="bot"||me==0)&&S.P.some((_,q)=>isBot(q)))li=setInterval(botL,1000);return renderL()}
- const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD}[S.g],800)};
+ const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW}[S.g],800)};
  if(S.g=="a"){renderA(mine);return bot()}
  if(S.g=="d"){renderD(mine);return bot()}
+ if(me>=S.P.length){el("p","","Dieses Spiel ist zu zweit, du schaust zu.");return}
+ if("tvbwx".includes(S.g)){({t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
  if(S.g=="s"){renderS(mine);return bot()}
  const grid=(p,parent)=>{const g=el("div","grid",null,null,parent);S.P[p].forEach((c,i)=>card(g,c.o?c.v:null,(c.o?zc(c.v):"back")+(c.x?" gone":""),mine&&p==me?()=>act("tapZ",i):null))};
  const others=el("div",!z?"":S.P.length>2?"others":"small");
