@@ -57,6 +57,8 @@ h1{font-size:2.4rem;margin:8px;color:#ffd43b;text-shadow:0 4px 0 #14123a}
 .cat{display:block;width:100%;margin:4px 0;padding:8px;background:#fff;color:#14123a}
 .word{display:block;width:100%;box-sizing:border-box;margin:6px 0}
 .board .sunk{background:#14123a}
+.tx{background:#0a8a8a}.tb{background:#1f5fbf}.tv{background:#e0475b}.tw{background:#5f8f1f}.tt{background:#c2571a}
+body:has(main.x){--t:#0a8a8a}body:has(main.b){--t:#1f5fbf}body:has(main.v){--t:#e0475b}body:has(main.w){--t:#5f8f1f}body:has(main.t){--t:#c2571a}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -84,7 +86,7 @@ function menu(msg){
 clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
  el("h1","","Kartentisch");
  app.className="menu";const t=el("div","tiles");for(const g in names){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}
- el("p","",msg||"Wähle ein Spiel. (Version 8)");
+ el("p","",msg||"Wähle ein Spiel. (Version 9)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
