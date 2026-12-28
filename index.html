@@ -78,6 +78,7 @@ h1{font-family:Rye,Georgia,serif;font-weight:400;color:#f6efdf;text-shadow:2px 3
 .c.back{border:3px solid #f3ead8;background:repeating-linear-gradient(45deg,#8e2a24 0 4px,#a8423a 4px 8px)}
 .opp,.rules{background:none;border:1px dashed #f6efdf66;border-radius:4px}
 input,.word{border-radius:3px;background:#f3ead8;color:#2a2018}
+.tile small{font-weight:500;font-size:.8rem;line-height:1.2;padding:2px 4px}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -92,6 +93,7 @@ const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
 const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak",p:"Poker",r:"Rauswurf",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={z:"−2",f:"+4",s:"1–12",l:"»»",m:"7",a:"K",d:"♣︎",p:"♠︎",q:"31",u:"?!",x:"A–Z",b:"⚓︎",v:"●●●●",t:"✕○",w:"⚄",h:"⛂",j:"∴",r:"6"};
+const SUB={z:"Karten tauschen, wenig Punkte",f:"Farben und Zahlen ablegen",s:"Stapel von 1 bis 12 bauen",l:"Alle legen gleichzeitig",m:"7 ziehen, 8 aussetzen",a:"Höher legen oder passen",d:"Angreifen und abwehren",p:"Chips, Bluffen, Pot",q:"31 Punkte sammeln",u:"Verdeckt legen und bluffen",x:"Wörter mit einem Buchstaben",b:"Flotte suchen auf dem Raster",v:"4 Steine in eine Reihe",t:"3 in einer Reihe",w:"5 Würfel, 3 Würfe",h:"Schräg ziehen und schlagen",j:"Drei in Reihe, Stein nehmen",r:"Mit 6 raus, Gegner rauswerfen"};
 const RULES={r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt ein Feld in alle Richtungen. Wer nicht mehr ziehen kann, verliert.",
 j:"Zu zweit. Erst je 9 Steine setzen, dann ziehen. Drei in einer Reihe sind eine Mühle, dann nimmst du einen Stein weg. Mit 3 Steinen darfst du springen. Wer unter 3 fällt oder nicht ziehen kann, verliert.",
 u:"Lege 1 bis 3 Karten verdeckt und sage den Wert an. Der Nächste legt denselben Wert nach oder ruft „Lüge!“. Wer falsch lag, nimmt den Stapel. Wer zuerst leer ist, gewinnt.",p:"Texas Hold’em mit Spielchips. Jeder hat 2 verdeckte Karten, in der Mitte kommen bis zu 5. Mitgehen, um 40 erhöhen, All-in oder aussteigen. Die beste 5-Karten-Hand gewinnt den Pot.",
@@ -113,8 +115,8 @@ clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)
  app.className="menu";const who=el("input","word");who.placeholder="Dein Spielername";who.maxLength=12;who.value=myName;who.setAttribute("aria-label","Spielername");who.oninput=()=>{myName=who.value.trim();keep("kt-name",myName)};
  const t=el("div","tiles");
  if(!cat)for(const [k,n,ic,c,games] of CATS_M){const b=el("button","tile "+c,n,()=>{cat=k;menu()},t);el("span","ic",ic,null,b)}
- else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
- el("p","",msg||"Wähle ein Spiel. (Version 14)");
+ else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b);const u=el("small","",SUB[g]);b.prepend?.(u)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
+ el("p","",msg||"Wähle ein Spiel. (Version 15)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
