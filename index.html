@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kartentisch</title>
 <meta name="claude:search" content="Kartenspiel-Sammlung im Browser mit Menü. Wolkenfeld, Letzte Karte, Turmbau und Ruckzuck, gegen den Computer oder zu zweit an zwei Handys mit einem Raumcode.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alegreya+Sans:wght@500;800&display=swap">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#5b2bd9">
@@ -59,19 +59,43 @@ h1{font-size:2.4rem;margin:8px;color:#ffd43b;text-shadow:0 4px 0 #14123a}
 .board .sunk{background:#14123a}
 .tx{background:#0a8a8a}.tb{background:#1f5fbf}.tv{background:#e0475b}.tw{background:#5f8f1f}.tt{background:#c2571a}
 body:has(main.x){--t:#0a8a8a}body:has(main.b){--t:#1f5fbf}body:has(main.v){--t:#e0475b}body:has(main.w){--t:#5f8f1f}body:has(main.t){--t:#c2571a}
+.tp{background:#0f6b3f}.tq{background:#0877a8}body:has(main.p){--t:#0f6b3f}body:has(main.q){--t:#0877a8}
+.th{background:#6b4226}.tj{background:#3f5a78}.tu{background:#7a2e6b}body:has(main.h){--t:#6b4226}body:has(main.j){--t:#3f5a78}body:has(main.u){--t:#7a2e6b}
+.board .dk{background:#8a5a36;border-radius:0}.board .lt{background:#f0d9b5;border-radius:0}.board .mark{outline:4px solid #ffd43b;outline-offset:-4px}
+.board .void{background:transparent}.board .pt{background:#f0d9b5;color:#14123a;border-radius:99px}
+.tr{background:#b4461f}body:has(main.r){--t:#b4461f}
+.board .s0{background:#ffc9c9}.board .s1{background:#c5dcff}.board .s2{background:#c6efc6}.board .s3{background:#fff0a8}
+main.r .board{gap:2px}main.r .board button{font-size:1rem}
+body,body:has(main){background:#4a2f1d repeating-linear-gradient(90deg,#0000 0 62px,#0004 62px 64px);color:#f6efdf;font-family:"Alegreya Sans",Georgia,sans-serif;font-weight:500}
+body:has(main:not(.menu)){background:#24533c}
+h1{font-family:Rye,Georgia,serif;font-weight:400;color:#f6efdf;text-shadow:2px 3px 0 #0008;font-size:2.2rem}
+.tiles .tile{background:#f3ead8;color:#2a2018;border:0;border-top:7px solid #9c2b23;border-radius:4px;box-shadow:2px 4px 0 #0007;font-weight:800;transform:rotate(-.7deg)}
+.tiles .tile:nth-child(even){transform:rotate(.8deg);border-top-color:#1f4e79}
+.tiles .tile:nth-child(3n){border-top-color:#2f6b45}
+.ic{font-family:Rye,Georgia,serif;font-size:1.9rem;color:#9c2b23;line-height:1.5}.tile:nth-child(even) .ic{color:#1f4e79}
+.act{background:#f3ead8;color:#2a2018;border:2px solid #2a2018;border-radius:4px;box-shadow:2px 3px 0 #0008}
+.c{border:1px solid #b9ab8c;border-radius:6px;background-image:none;box-shadow:1px 2px 3px #0008;font-family:Georgia,serif}
+.c.back{border:3px solid #f3ead8;background:repeating-linear-gradient(45deg,#8e2a24 0 4px,#a8423a 4px 8px)}
+.opp,.rules{background:none;border:1px dashed #f6efdf66;border-radius:4px}
+input,.word{border-radius:3px;background:#f3ead8;color:#2a2018}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const app=document.getElementById("app");
-const myid="p"+Math.random().toString(36).slice(2,10);let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
+const keep=(k,v)=>{try{if(v!=null)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
+const myid=keep("kt-id")||"p"+Math.random().toString(36).slice(2,10);keep("kt-id",myid);
+let myName=keep("kt-name")||"";const BOTS=["Emma","Paul","Mia","Ben","Lina","Finn","Ida","Karl","Nele","Theo"];let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
 // Hier die Werte aus der Firebase-Konsole eintragen:
 const firebaseConfig={apiKey:"AIzaSyDq6F8-v9nwTiosUJmdRixEPZOkSHEdojI",authDomain:"kartenspiel-36442.firebaseapp.com",projectId:"kartenspiel-36442",appId:"1:646083633797:web:10b95c1df72c3d7982ffec"};
 if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore();}
 const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
-const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={x:"🌍",b:"🚢",v:"🔴",w:"🎲",t:"❌",z:"🔢",f:"🌈",s:"🏗️",l:"⚡",m:"🃏",a:"👑",d:"⚔️"};
-const RULES={x:"Alle schreiben gleichzeitig Wörter mit dem Buchstaben. Wer fertig ist, drückt Stopp. Allein gesagt 20, einzigartig 10, doppelt 5 Punkte. Ob ein Wort gilt, prüft ihr selbst.",
+const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak",p:"Poker",r:"Rauswurf",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={z:"−2",f:"+4",s:"1–12",l:"»»",m:"7",a:"K",d:"♣︎",p:"♠︎",q:"31",u:"?!",x:"A–Z",b:"⚓︎",v:"●●●●",t:"✕○",w:"⚄",h:"⛂",j:"∴",r:"6"};
+const RULES={r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt ein Feld in alle Richtungen. Wer nicht mehr ziehen kann, verliert.",
+j:"Zu zweit. Erst je 9 Steine setzen, dann ziehen. Drei in einer Reihe sind eine Mühle, dann nimmst du einen Stein weg. Mit 3 Steinen darfst du springen. Wer unter 3 fällt oder nicht ziehen kann, verliert.",
+u:"Lege 1 bis 3 Karten verdeckt und sage den Wert an. Der Nächste legt denselben Wert nach oder ruft „Lüge!“. Wer falsch lag, nimmt den Stapel. Wer zuerst leer ist, gewinnt.",p:"Texas Hold’em mit Spielchips. Jeder hat 2 verdeckte Karten, in der Mitte kommen bis zu 5. Mitgehen, um 40 erhöhen, All-in oder aussteigen. Die beste 5-Karten-Hand gewinnt den Pot.",
+q:"Sammle bis 31 in einer Farbe (Ass 11, Bilder 10). Drei gleiche zählen 30,5, drei Asse 33. Tausche eine oder alle Karten, schiebe oder klopfe. Wer am wenigsten hat, verliert ein Leben. Bei 4 verlorenen ist Schluss.",x:"Alle schreiben gleichzeitig Wörter mit dem Buchstaben. Wer fertig ist, drückt Stopp. Allein gesagt 20, einzigartig 10, doppelt 5 Punkte. Ob ein Wort gilt, prüft ihr selbst.",
 b:"Zu zweit. Setze zuerst deine Schiffe (4, 3, 3, 2, 2 Felder) und tippe auf Spiel starten. Tippe aufs Meer des Gegners. Nach einem Treffer darfst du nochmal.",
 v:"Zu zweit. Tippe eine Spalte an. Wer zuerst 4 in einer Reihe hat, gewinnt.",
 w:"Bis zu 3 Würfe. Tippe Würfel an, um sie zu halten. Dann wähle ein freies Feld. Ab 63 oben gibt es 35 Bonus.",
@@ -82,11 +106,15 @@ l:"Alle spielen gleichzeitig. In die Mitte: erst 1, dann in derselben Farbe aufw
 m:"Lege passend zu Farbe oder Wert, sonst zieh. 7: der Nächste zieht 2. 8: aussetzen. Bube: Farbe wünschen. Wer zuerst leer ist, gewinnt.",
 a:"Lege höhere Karten, gleich viele wie in der Mitte, oder passe. Gleiche Werte gehen beim Antippen mit. Der Letzte ist das Arschloch und tauscht in der nächsten Runde seine beste Karte mit der schlechtesten des Präsidenten.",
 d:"Jeder hat 6 Karten. Der Angreifer legt eine Karte, der Verteidiger schlägt sie höher in derselben Farbe oder mit Trumpf. Nachlegen darf der Angreifer nur Werte, die schon liegen. „Fertig“ beendet den Angriff, „Aufnehmen“ nimmt alles. Danach wird auf 6 nachgezogen. Wer als Letzter Karten hat, ist der Durak."};
+let cat=null;const CATS_M=[["k","Kartenspiele","♥︎ ♠︎","tm","zfslmadpqu"],["b","Brettspiele","⛂ ⛀","tb","rhjbvt"],["y","Partyspiele","A B C","tf","xw"]];
 function menu(msg){
 clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
  el("h1","","Kartentisch");
- app.className="menu";const t=el("div","tiles");for(const g in names){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}
- el("p","",msg||"Wähle ein Spiel. (Version 9)");
+ app.className="menu";const who=el("input","word");who.placeholder="Dein Spielername";who.maxLength=12;who.value=myName;who.setAttribute("aria-label","Spielername");who.oninput=()=>{myName=who.value.trim();keep("kt-name",myName)};
+ const t=el("div","tiles");
+ if(!cat)for(const [k,n,ic,c,games] of CATS_M){const b=el("button","tile "+c,n,()=>{cat=k;menu()},t);el("span","ic",ic,null,b)}
+ else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
+ el("p","",msg||"Wähle ein Spiel. (Version 14)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
@@ -98,12 +126,12 @@ function lobby(g){
  app.className=g;el("p","",RULES[g]);
  el("button","act","Zurück",()=>menu());
 }
-const nx=p=>(p+1)%S.P.length,isBot=q=>mode=="bot"?q!=0:q>=S.ids.length,nm=p=>p==me?"Du":(isBot(p)?"Computer ":"Spieler ")+(p+1);
+const nx=p=>(p+1)%S.P.length,isBot=q=>mode=="bot"?q!=0:q>=S.ids.length,nm=p=>p==me?"Du":isBot(p)?BOTS[p%10]:S.names?.[p]||"Spieler "+(p+1);
 const mdoc=()=>db.doc("m"+S.key+"/"+myid);
 async function create(g){
  await dbReady;if(!db)return menu("Online geht erst, wenn die Firebase-Werte eingetragen sind.");
  const code=String(1000+Math.random()*9000|0);
- mode="net";me=0;room=db.doc("rooms/"+code);S={g,lobby:true,ids:[myid],n:0,code,key:String(Date.now())};
+ mode="net";me=0;room=db.doc("rooms/"+code);S={g,lobby:true,ids:[myid],names:[myName],n:0,code,key:String(Date.now())};
  app.innerHTML="";el("p","","Raum wird erstellt …");
  try{await Promise.race([room.set({s:JSON.stringify(S)}),new Promise((_,no)=>setTimeout(()=>no({code:"Zeitüberschreitung, keine Antwort der Datenbank"}),12000))])}catch(e){return menu("Raum konnte nicht erstellt werden: "+(e.code||e.message))}
  listen();
@@ -111,13 +139,13 @@ async function create(g){
 async function join(code){
  await dbReady;if(!db||!/^\d{4}$/.test(code))return menu(db?"Der Code hat 4 Ziffern.":"Online geht hier nicht.");
  try{const d=db.doc("rooms/"+code),snap=await d.get();if(!snap.exists)return menu("Raum nicht gefunden.");
-  const n=JSON.parse(snap.data().s);if(!n.lobby)return menu("Die Runde läuft schon.");if(n.ids.length>=10)return menu("Der Raum ist voll.");
-  mode="net";me=-1;room=d;S=n;await mdoc().set({a:[]});listen();
+  const n=JSON.parse(snap.data().s);if(n.ids.length>=10&&!n.ids.includes(myid))return menu("Der Raum ist voll.");
+  mode="net";me=-1;room=d;S=n;const old=await mdoc().get();sent=old.exists?old.data().a:[];await mdoc().set({a:sent,name:myName});me=S.ids.indexOf(myid);listen();
  }catch(e){menu("Beitreten fehlgeschlagen. Prüfe die Firestore-Regeln.")}
 }
 function listen(){
  const onMoves=q=>{if(!S)return;q.docs.forEach(d=>{
-  if(S.lobby&&!S.ids.includes(d.id)&&S.ids.length<10){S.ids.push(d.id);save()}
+  const nick=String(d.data().name||"").slice(0,12);if(!S.ids.includes(d.id)&&S.ids.length<10){S.names[S.ids.length]=nick;S.ids.push(d.id);save()}else{const i=S.ids.indexOf(d.id);if(i>0&&S.names[i]!=nick){S.names[i]=nick;save()}}
   const who=S.ids.indexOf(d.id),a=d.data().a;if(who<1||S.lobby)return;
   for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.f=="slf"){if(m.n==S.round)slf(who,...m.a)}else if(m.f=="ready"){if(m.n==S.round&&who<2)ready(who,...m.a)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
  })};
@@ -128,24 +156,39 @@ function listen(){
  if(window.setInterval)poll=window.setInterval(()=>{(host?moves.get().then(onMoves):room.get().then(onRoom)).catch(fail)},2500);
  render();
 }
-function send(m){sent.push(m);const d=mdoc(),data={a:[...sent]};queue=queue.then(()=>d.set(data)).catch(()=>{note="Zug nicht gesendet.";render()})}
+function send(m){sent.push(m);const d=mdoc(),data={a:[...sent],name:myName};queue=queue.then(()=>d.set(data)).catch(()=>{note="Zug nicht gesendet.";render()})}
 function act(f,...a){
  if(f=="L"){const id=a[0]=="flip"?"":cardAt(me,...a);if(mode=="bot"||me==0)applyL(me,a[0],a[1],id);else send({a:[a[0],a[1]||0],id})}
  else if(mode=="bot"||me==0)MOVES[f](...a);else send({f,a,n:S.n});
 }
 function save(){S.n++;if(mode=="net"){const data={s:JSON.stringify(S)},d=room;queue=queue.then(()=>d.set(data)).catch(()=>{note="Speichern fehlgeschlagen.";render()})}render()}
 function deal(g,total,N){
- if("tvb".includes(g)){N=2;total=total.slice(0,2)}
+ if("tvbhj".includes(g)){N=2;total=total.slice(0,2)}
+ if(g=="r"){N=4;total=[0,1,2,3].map(i=>total[i]||0)}
  if(g=="x"){N=mode=="net"?Math.max(4,S.ids.length):4;total=Array.from({length:N},(_,i)=>total[i]||0)}
- const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
- if(g=="t"||g=="v"){const w=g=="t"?3:7,h=g=="t"?3:6;S2.P=[0,1];Object.assign(S2,{w,h,k:g=="t"?3:4,b:Array(w*h).fill(0),win:null})}
+ const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,names:S&&S.names,key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
+ if(g=="r"){S2.P=all(()=>[-1,-1,-1,-1]);Object.assign(S2,{die:0,rolled:false,tries:0,win:null})}
+ else if(g=="h"){S2.P=[0,1];const b=Array(64).fill(0);for(let i=0;i<64;i++)if((i%8+(i>>3))%2){if(i<24)b[i]=2;if(i>=40)b[i]=1}Object.assign(S2,{b,chain:null,quiet:0,win:null})}
+ else if(g=="j"){S2.P=[0,1];Object.assign(S2,{b:Array(24).fill(0),hand:[9,9],take:false,quiet:0,win:null})}
+ else if(g=="u"){for(let k=0;k<(N>6?2:1);k++)for(const c of "♠♥♦♣")for(let v=7;v<=14;v++)d.push({c,v});shuffle(d);
+  S2.P=all(()=>[]);d.forEach((c,i)=>S2.P[i%N].push(c));d.length=0;S2.P.forEach(h=>h.sort((a,b)=>a.v-b.v));Object.assign(S2,{pile:[],claim:null,last:null,info:"",win:null})}
+ else if(g=="q"){for(let k=0;k<(N>9?2:1);k++)for(const c of "♠♥♦♣")for(let v=7;v<=14;v++)d.push({c,v});shuffle(d);
+  S2.P=all(()=>d.splice(0,3));Object.assign(S2,{mid:d.splice(0,3),knock:null,passes:0})}
+ else if(g=="p"){for(const c of "♠♥♦♣")for(let v=2;v<=14;v++)d.push({c,v});shuffle(d);
+  if(total.filter(x=>x>0).length<2)total=total.map(()=>1000);S2.total=total;
+  const dl=S&&S.g=="p"?(S.dealer+1)%N:0;S2.P=all(()=>d.splice(0,2));
+  Object.assign(S2,{dealer:dl,board:[],stage:0,put:Array(N).fill(0),rb:Array(N).fill(0),done:Array(N).fill(false),fold:total.map(x=>x<=0),bet:20,info:""});
+  const nxt=i=>{do i=(i+1)%N;while(!total[i]);return i},sb=nxt(dl),bb=nxt(sb);
+  [[sb,10],[bb,20]].forEach(([q,a])=>{a=Math.min(a,total[q]);total[q]-=a;S2.put[q]=S2.rb[q]=a});
+  let t0=bb;for(let k=0;k<N;k++){t0=(t0+1)%N;if(total[t0]>0)break}S2.turn=t0}
+ else if(g=="t"||g=="v"){const w=g=="t"?3:7,h=g=="t"?3:6;S2.P=[0,1];Object.assign(S2,{w,h,k:g=="t"?3:4,b:Array(w*h).fill(0),win:null})}
  else if(g=="b"){S2.P=[0,1].map(q=>({ships:isBot(q)?fleet():null,shot:Array(64).fill(0)}));Object.assign(S2,{win:null,ph:"place",round:Date.now()})}
  else if(g=="w"){S2.P=all(()=>({pts:Array(13).fill(null)}));Object.assign(S2,{dice:[1,1,1,1,1],rolls:0})}
  else if(g=="x"){S2.P=all(()=>0);Object.assign(S2,{letter:"ABDEFGHKLMNPRSTW"[Math.random()*16|0],ph:"write",round:Date.now()});S2.ans=all((_,q)=>isBot(q)?botWords(S2.letter):null)}
  else if(g=="d"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(let v=6;v<=14;v++)d.push({c,v});shuffle(d);
   S2.P=all(()=>d.splice(0,6));Object.assign(S2,{trump:d.length?d[0].c:"♥",table:[],att:0,def:1,max:6})}
  else if(g=="a"){for(let k=0;k<(N>6?2:1);k++)for(let v=2;v<=14;v++)for(let j=0;j<4;j++)d.push(v);shuffle(d);
-  S2.P=all(()=>[]);d.forEach((c,i)=>S2.P[i%N].push(c));d.length=0;const o=S&&S.g=="a"&&S.out;
+  S2.P=all(()=>[]);d.forEach((c,i)=>S2.P[i%N].push(c));d.length=0;const o=S&&S.g=="a"&&S.out&&S.out.length==N&&S.out;
   if(o){const w=S2.P[o[0]],v=S2.P[o[N-1]];w.sort((a,b)=>a-b);v.sort((a,b)=>a-b);const low=w.shift(),high=v.pop();w.push(high);v.push(low)}
   S2.P.forEach(h=>h.sort((a,b)=>a-b));Object.assign(S2,{table:null,passed:[],out:[],turn:o?o[N-1]:0})}
  else if(g=="m"){for(let k=0;k<(N>5?2:1);k++)for(const c of "♠♥♦♣")for(const v of ["7","8","9","10","B","D","K","A"])d.push({c,v});shuffle(d);
@@ -244,8 +287,8 @@ function renderS(mine){
  again();
 }
 function again(){
- if(!S.over)return;const done=S.g=="z"&&Math.max(...S.total)>=100;
- if(mode=="bot"||me==0)el("button","act",done?"Neues Spiel":"Nächste Runde",()=>{sel=null;S=deal(S.g,done?S.P.map(()=>0):S.total,S.P.length);if(mode=="net")save();else render()});
+ if(!S.over)return;const done=S.g=="z"&&Math.max(...S.total)>=100||S.g=="q"&&Math.max(...S.total)>=4;
+ if(mode=="bot"||me==0)el("button","act",done?"Neues Spiel":"Nächste Runde",()=>{sel=null;const N=mode=="net"?Math.max(4,S.ids.length):S.P.length;S=deal(S.g,Array.from({length:N},(_,i)=>done?0:S.total[i]||0),N);if(mode=="net")save();else render()});
  else el("p","","Der Gastgeber startet die nächste Runde.");
 }
 // Ruckzuck
@@ -369,8 +412,9 @@ R:"Rostock/Rom,Rumänien/Russland,Rhein/Ruhr,Ronja/Robin,Reh/Rabe,Richter/Report
 S:"Stuttgart/Siegen,Spanien/Schweden,Saale/Spree,Sara/Simon,Schaf/Schwein,Schreiner/Schneider",
 T:"Trier/Tübingen,Türkei/Tschechien,Themse/Trave,Tim/Tina,Tiger/Taube,Tischler/Taxifahrer",
 W:"Wien/Wuppertal,Weißrussland,Weser/Werra,Willi/Wanda,Wolf/Wal,Winzer/Wirt"};
-const botWords=l=>WORDS[l].split(",").map(x=>Math.random()<.75?shuffle(x.split(/[\/|]/))[0]:"");
-const TOPICS=["Stadt","Land","Fluss","Name","Tier","Beruf"];let draft=[],draftRound=0,sentRound=0;
+const botWords=l=>(WORDS[l]+","+EXTRA[l]).split(",").map(x=>Math.random()<.75?shuffle(x.split(/[\/|]/))[0]:"");
+const EXTRA={A:"Apfel,Ahorn,Ampel,Angeln",B:"Brot,Birke,Besen,Boxen",D:"Döner,Distel,Dose,Darts",E:"Eis,Efeu,Eimer,Eishockey",F:"Fisch,Farn,Fass,Fußball",G:"Gurke,Gänseblümchen,Gabel,Golf",H:"Honig,Hortensie,Hammer,Handball",K:"Kuchen,Kaktus,Kamm,Klettern",L:"Lasagne,Lavendel,Lampe,Laufen",M:"Milch,Mohn,Messer,Minigolf",N:"Nudeln,Nelke,Nagel,Nordic Walking",P:"Pizza,Palme,Pinsel,Polo",R:"Reis,Rose,Rucksack,Reiten",S:"Suppe,Sonnenblume,Schere,Schwimmen",T:"Torte,Tulpe,Teller,Tennis",W:"Wurst,Weide,Wecker,Wandern"};
+const TOPICS=["Stadt","Land","Fluss","Name","Tier","Beruf","Essen","Pflanze","Gegenstand","Sportart"];let draft=[],draftRound=0,sentRound=0;
 function slf(p,json){if(S.g!="x"||S.ph=="done"||S.ans[p])return;S.ans[p]=JSON.parse(json);S.ph="stop";if(S.ans.every(Boolean))score_();save()}
 function score_(){const ok=w=>w&&w.trim().toUpperCase().startsWith(S.letter),key=w=>w.trim().toLowerCase();S.pts=S.ans.map(()=>0);
  TOPICS.forEach((_,t)=>{const words=S.ans.map(a=>a&&ok(a[t])?key(a[t]):null),n=words.filter(Boolean).length;words.forEach((w,p)=>{if(w)S.pts[p]+=words.filter(x=>x==w).length>1?5:n==1&&S.ans.length>1?20:10})});
@@ -384,6 +428,125 @@ function renderX(){if(draftRound!=S.round){draft=[];draftRound=S.round}
  if(S.ph=="stop")return void setTimeout(submit,50);
  TOPICS.forEach((n,t)=>{const i=el("input","word");i.placeholder=n;i.value=draft[t]||"";i.oninput=()=>draft[t]=i.value});
  el("button","act","Stopp!",submit)}
+const face=(row,c,fn)=>card(row,al(c.v)+c.c,col(c.c),fn);
+// Schwimmen
+function val(h){if(h.every(c=>c.v==h[0].v))return h[0].v==14?33:30.5;const n=c=>c.v==14?11:Math.min(c.v,10);return Math.max(...[..."♠♥♦♣"].map(f=>h.filter(c=>c.c==f).reduce((a,c)=>a+n(c),0)))}
+function qEnd(){const v=S.P.map(val),low=Math.min(...v);S.total=S.total.map((x,q)=>x+(v[q]==low?1:0));S.over=true;S.vals=v}
+function qNext(){const p=S.turn;sel=null;if(val(S.P[p])>=31)qEnd();else{S.turn=nx(p);if(S.turn==S.knock)qEnd()}save()}
+function qSwap(i,m){const h=S.P[S.turn],c=h[i];if(S.over||!c||!S.mid[m])return;h[i]=S.mid[m];S.mid[m]=c;S.passes=0;qNext()}
+function qAll(){if(S.over)return;const p=S.turn,h=S.P[p];S.P[p]=S.mid;S.mid=h;S.passes=0;qNext()}
+function qPass(){if(S.over)return;if(++S.passes>=S.P.length&&S.deck.length>=3){S.mid=S.deck.splice(0,3);S.passes=0}qNext()}
+function qKnock(){if(S.over||S.knock!=null)return;S.knock=S.turn;qNext()}
+function botQ(){const h=S.P[S.turn];let best=val(h),mv=null;h.forEach((_,i)=>S.mid.forEach((c,m)=>{const t=[...h];t[i]=c;if(val(t)>best){best=val(t);mv=[i,m]}}));
+ if(val(S.mid)>best)qAll();else if(mv)qSwap(...mv);else if(best>=26&&S.knock==null)qKnock();else qPass()}
+function renderQ(mine){S.P.forEach((h,q)=>{if(q!=me){if(S.over){el("p","",`${nm(q)}: ${S.vals[q]} Punkte, ${S.total[q]} verloren`);const r=el("div","row");h.forEach(c=>face(r,c))}else opp(q,`${S.total[q]} Leben verloren`+(S.knock==q?", klopft ✊":""),back(3))}});
+ el("p","","Mitte");const m=el("div","row");S.mid.forEach((c,i)=>face(m,c,mine?()=>{if(typeof sel=="number")act("qSwap",sel,i)}:null));
+ el("p","",S.over?`Du: ${S.vals[me]} Punkte, ${S.total[me]} Leben verloren`:mine?"Tippe deine Karte, dann eine in der Mitte.":nm(S.turn)+" ist dran …");again();
+ const h=el("div","row");S.P[me].forEach((c,i)=>{const b=face(h,c,mine?()=>{sel=i;render()}:null);if(mine&&sel===i)b.style.outline="4px solid #ffd43b"});
+ if(mine){el("button","act","Alle tauschen",()=>act("qAll"));el("button","act","Schieben",()=>act("qPass"));if(S.knock==null)el("button","act","Klopfen",()=>act("qKnock"))}}
+// Poker
+const HANDS=["Höchste Karte","Paar","Zwei Paare","Drilling","Straße","Flush","Full House","Vierling","Straight Flush"];
+function score5(h){const v=h.map(c=>c.v).sort((a,b)=>b-a),n={};v.forEach(x=>n[x]=(n[x]||0)+1);const g=Object.keys(n).map(Number).sort((a,b)=>n[b]-n[a]||b-a),fl=h.every(c=>c.c==h[0].c);
+ let st=g.length==5&&v[0]-v[4]==4?v[0]:0;if(g.length==5&&v[0]==14&&v[1]==5)st=5;
+ const k=st&&fl?8:n[g[0]]==4?7:n[g[0]]==3&&n[g[1]]==2?6:fl?5:st?4:n[g[0]]==3?3:n[g[0]]==2&&n[g[1]]==2?2:n[g[0]]==2?1:0;
+ const key=st?[st]:g;return[0,1,2,3,4].reduce((a,i)=>a*15+(key[i]||0),k)}
+function best(cs){if(cs.length<=5)return score5(cs);return Math.max(...cs.map((_,i)=>best(cs.filter((_,j)=>j!=i))))}
+const handName=cs=>HANDS[Math.floor(best(cs)/15**5)];
+function showdown(){const alive=S.P.map((_,q)=>q).filter(q=>!S.fold[q]),left=[...S.put],won=S.P.map(()=>0),sc=S.P.map((h,q)=>S.fold[q]||alive.length<2?0:best([...h,...S.board]));let last=alive;
+ while(alive.some(q=>left[q]>0)){const el_=alive.filter(q=>left[q]>0),m=Math.min(...el_.map(q=>left[q]));let pot=0;left.forEach((x,i)=>{const a=Math.min(x,m);pot+=a;left[i]-=a});
+  const top=Math.max(...el_.map(q=>sc[q]));last=el_.filter(q=>sc[q]==top);last.forEach((q,i)=>won[q]+=Math.floor(pot/last.length)+(i<pot%last.length?1:0))}
+ won[last[0]]+=left.reduce((a,b)=>a+b,0);S.total=S.total.map((x,q)=>x+won[q]);S.over=true;S.show=alive.length>1;
+ S.info=won.map((w,q)=>w?`${q}:${w}`:"").filter(Boolean)}
+function pk(a){const p=S.turn;if(S.over)return;const need=S.bet-S.rb[p];
+ if(a=="fold")S.fold[p]=true;else{const x=Math.min(S.total[p],a=="all"?S.total[p]:a=="raise"?need+40:need);S.total[p]-=x;S.put[p]+=x;S.rb[p]+=x;if(S.rb[p]>S.bet){S.bet=S.rb[p];S.done=S.done.map(()=>false)}}
+ S.done[p]=true;const alive=S.P.map((_,q)=>q).filter(q=>!S.fold[q]),can=alive.filter(q=>S.total[q]>0);
+ if(alive.length<2){showdown();return save()}
+ if(can.every(q=>S.rb[q]==S.bet&&(S.done[q]||can.length<2))){
+  do{if(S.stage==3){showdown();return save()}S.board.push(...S.deck.splice(0,S.stage?1:3));S.stage++}while(can.length<2);
+  S.bet=0;S.rb=S.rb.map(()=>0);S.done=S.done.map(()=>false);S.turn=S.dealer}
+ let q=S.turn;do q=nx(q);while(S.fold[q]||!S.total[q]);S.turn=q;save()}
+function botP(){const p=S.turn,h=S.P[p],need=S.bet-S.rb[p],r=Math.random();
+ const k=S.board.length?Math.floor(best([...h,...S.board])/15**5):h[0].v==h[1].v?2:h[0].v+h[1].v>=22?1:0;
+ pk(k>=2&&r<.4?"raise":k>=1||need<=20||r<.25?"call":"fold")}
+function renderP(mine){const cards=c=>{const r=el("div","row");c.forEach(x=>face(r,x));return r};
+ S.P.forEach((h,q)=>{if(q==me)return;const t=`${S.total[q]} Chips`+(S.fold[q]?", raus":S.rb[q]?`, setzt ${S.rb[q]}`:"");if(S.over&&S.show&&!S.fold[q]){el("p","",`${nm(q)}: ${handName([...h,...S.board])}, ${t}`);cards(h)}else opp(q,t,S.fold[q]?[]:back(2))});
+ el("h2","",`Pot: ${S.put.reduce((a,b)=>a+b,0)}`);cards(S.board).style.minHeight="75px";
+ if(S.over)S.info.forEach(x=>{const[q,w]=x.split(":");el("p","",`🏆 ${nm(+q)}: +${w}`)});else el("p","",mine?"Du bist dran.":nm(S.turn)+" ist dran …");again();
+ el("p","",`Du: ${S.total[me]} Chips`+(S.fold[me]?" (ausgestiegen)":S.board.length?", "+handName([...S.P[me],...S.board]):""));cards(S.P[me]);
+ if(mine){const need=S.bet-S.rb[me];el("button","act",need?`Mitgehen (${Math.min(need,S.total[me])})`:"Schieben",()=>act("pk","call"));if(S.total[me]>need){el("button","act","Erhöhen +40",()=>act("pk","raise"));el("button","act","All-in",()=>act("pk","all"))}if(need)el("button","act","Aussteigen",()=>act("pk","fold"))}}
+// Dame
+const own=v=>v?(v-1)%2:-1;
+function dMoves(p,only){const all=[];S.b.forEach((v,f)=>{if(own(v)!=p||only!=null&&f!=only)return;for(const dy of v>2?[-1,1]:[p?1:-1])for(const dx of[-1,1]){const x=f%8+dx,y=(f>>3)+dy,t=y*8+x;if(x<0||x>7||y<0||y>7)continue;
+ if(!S.b[t])all.push({f,t});else if(own(S.b[t])!=p){const X=x+dx,Y=y+dy;if(X>=0&&X<8&&Y>=0&&Y<8&&!S.b[Y*8+X])all.push({f,t:Y*8+X,c:t})}}});
+ const cap=all.filter(m=>m.c!=null);return cap.length||only!=null?cap:all}
+function dMove(f,t){const p=S.turn,m=dMoves(p,S.chain).find(m=>m.f==f&&m.t==t);if(!m||S.over)return;const v=S.b[f];S.b[f]=0;S.b[t]=v<3&&(t>>3)==(p?7:0)?v+2:v;sel=null;S.quiet=v>2&&m.c==null?S.quiet+1:0;
+ if(m.c!=null){S.b[m.c]=0;if(S.b[t]==v&&dMoves(p,t).length){S.chain=t;return save()}}
+ S.chain=null;S.turn=1-p;if(!dMoves(S.turn).length)end(p);else if(S.quiet>=60)end(null);save()}
+function botH(){const ms=shuffle(dMoves(S.turn,S.chain)),safe=ms.find(m=>{const b=[...S.b];S.b[m.t]=S.b[m.f];S.b[m.f]=0;const bad=dMoves(1-S.turn).some(x=>x.c==m.t);S.b=b;return!bad});const m=safe||ms[0];dMove(m.f,m.t)}
+function renderH(mine){el("p","",S.over?result():mine?"Du bist dran "+(me?"⚫":"⚪"):nm(S.turn)+" ist dran …");again();
+ const ms=mine?dMoves(me,S.chain):[];grid(8,S.b.map((_,k)=>{const i=me==1?63-k:k,v=S.b[i],to=ms.some(m=>m.f==sel&&m.t==i),from=ms.some(m=>m.f==i);
+  return[v?(v>2?"👑":"")+(own(v)?"⚫":"⚪"):"",to?()=>act("dMove",sel,i):from?()=>{sel=i;render()}:null,((i%8+(i>>3))%2?"dk":"lt")+(to||from&&sel==i?" mark":"")]}))}
+// Mühle
+const MILLS=[0,1,2].flatMap(r=>[0,2,4,6].map(k=>[0,1,2].map(j=>r*8+(k+j)%8))).concat([1,3,5,7].map(k=>[k,8+k,16+k]));
+const near=(a,b)=>(a>>3)==(b>>3)?[1,7].includes(Math.abs(a-b)):a%2==1&&Math.abs(a-b)==8;
+const inMill=(b,i)=>MILLS.some(m=>m.includes(i)&&m.every(j=>b[j]&&b[j]==b[i]));
+const count=(b,v)=>b.filter(x=>x==v).length;
+function jTargets(p,f){return S.b.map((v,t)=>t).filter(t=>!S.b[t]&&(count(S.b,p+1)==3||near(f,t)))}
+function takeable(p){const o=S.b.map((v,i)=>v==2-p?i:-1).filter(i=>i>=0),f=o.filter(i=>!inMill(S.b,i));return f.length?f:o}
+const jStuck=p=>!S.hand[p]&&!S.b.some((v,f)=>v==p+1&&jTargets(p,f).length);
+function jPlay(f,t){const p=S.turn;if(S.over)return;sel=null;
+ if(S.take){if(!takeable(p).includes(t))return;S.b[t]=0;S.take=false;S.quiet=0}
+ else{if(S.b[t])return;if(S.hand[p]){S.hand[p]--}else{if(S.b[f]!=p+1||!jTargets(p,f).includes(t))return;S.b[f]=0;S.quiet++}S.b[t]=p+1;if(inMill(S.b,t)&&takeable(p).length){S.take=true;return save()}}
+ const o=1-p;S.turn=o;if(!S.hand[o]&&count(S.b,o+1)<3||jStuck(o))end(p);else if(S.quiet>=100)end(null);save()}
+function botJ(){const p=S.turn,free=shuffle(S.b.map((v,i)=>v?-1:i).filter(i=>i>=0));
+ if(S.take)return jPlay(null,shuffle(takeable(p))[0]);
+ const ms=S.hand[p]?free.map(t=>[null,t]):shuffle(S.b.flatMap((v,f)=>v==p+1?jTargets(p,f).map(t=>[f,t]):[]));
+ const makes=([f,t],v)=>{const b=[...S.b];if(f!=null)b[f]=0;b[t]=v;return inMill(b,t)};
+ jPlay(...(ms.find(m=>makes(m,p+1))||ms.find(m=>makes([null,m[1]],2-p))||ms[0]))}
+const POS=[0,1,2].flatMap(r=>{const a=r,m=3,z=6-r;return[[a,a],[m,a],[z,a],[z,m],[z,z],[m,z],[a,z],[a,m]]});
+function renderJ(mine){el("p","",S.over?result():!mine?nm(S.turn)+" ist dran …":S.take?"Mühle! Nimm einen Stein weg.":S.hand[me]?`Setze einen Stein (noch ${S.hand[me]}) ${me?"⚫":"⚪"}`:"Zieh einen deiner Steine "+(me?"⚫":"⚪"));again();
+ grid(7,Array.from({length:49},(_,k)=>{const i=POS.findIndex(([x,y])=>y*7+x==k);if(i<0)return["",null,"void"];const v=S.b[i];let fn=null;
+  if(mine){if(S.take){if(takeable(me).includes(i))fn=()=>act("jPlay",null,i)}else if(S.hand[me]){if(!v)fn=()=>act("jPlay",null,i)}else if(v==me+1)fn=()=>{sel=i;render()};else if(!v&&typeof sel=="number"&&jTargets(me,sel).includes(i))fn=()=>act("jPlay",sel,i)}
+  return[v?["⚪","⚫"][v-1]:"•",fn,"pt"+(sel===i?" mark":"")]}))}
+// Lügen
+function uWin(){const l=S.last;if(l&&!S.P[l.p].length){end(l.p);return true}return false}
+function lay(list,rank){const p=S.turn,ids=String(list).split(",").map(Number);if(S.over||!ids.length||ids.length>3||ids.some(i=>!S.P[p][i]))return;if(uWin())return save();
+ S.claim=S.claim||rank;const cards=ids.map(i=>S.P[p][i]);S.P[p]=S.P[p].filter((_,i)=>!ids.includes(i));S.pile.push(...cards);S.last={p,cards};S.info=`${S.names?.[p]||(isBot(p)?BOTS[p%10]:"Spieler "+(p+1))} legt ${cards.length}× ${al(S.claim)}.`;sel=null;S.turn=nx(p);save()}
+function doubt(){const p=S.turn,l=S.last;if(S.over||!l)return;const lie=l.cards.some(c=>c.v!=S.claim),loser=lie?l.p:p;S.P[loser].push(...S.pile);S.P[loser].sort((a,b)=>a.v-b.v);
+ S.info=lie?"Gelogen! Der Leger nimmt den Stapel.":"Wahr! Wer gezweifelt hat, nimmt den Stapel.";S.pile=[];S.claim=null;S.last=null;sel=null;S.turn=lie?p:l.p;if(!lie&&!S.P[l.p].length)end(l.p);save()}
+function botU(){const h=S.P[S.turn];if(S.last){const have=h.filter(c=>c.v==S.claim).length;if(!S.P[S.last.p].length||have+S.last.cards.length>4||Math.random()<.12)return doubt()}
+ if(!h.length){return uWin()?save():doubt()}
+ const rank=S.claim||h[0].v;let ids=h.map((c,i)=>c.v==rank?i:-1).filter(i=>i>=0).slice(0,3);if(!ids.length)ids=[Math.random()*h.length|0];lay(ids.join(),rank)}
+function renderU(mine){if(typeof sel!="string"||!mine)sel="";const ids=sel?sel.split(",").map(Number):[];
+ S.P.forEach((h,q)=>{if(q!=me)opp(q,`${h.length} Karten`,back(Math.min(h.length,9)))});
+ el("h2","",S.claim?`Angesagt: ${al(S.claim)} · Stapel ${S.pile.length}`:"Neue Runde, sag einen Wert an");el("p","",S.over?result():S.info);el("p","",S.over?"":mine?"Du bist dran.":nm(S.turn)+" ist dran …");again();
+ if(mine&&S.last)el("button","act","Lüge! 🤥",()=>act("doubt"));
+ if(mine&&ids.length){if(S.claim)el("button","act",`Als ${al(S.claim)} legen`,()=>act("lay",sel,S.claim));else{const r=el("div","row");for(let v=7;v<=14;v++)el("button","act",al(v),()=>act("lay",sel,v),r)}}
+ fan(S.P[me].map((c,i)=>[al(c.v)+c.c,col(c.c),mine?()=>{const n=ids.includes(i)?ids.filter(x=>x!=i):ids.concat(i).slice(-3);sel=n.join();render()}:null]));
+ app.querySelectorAll?.(".fan .c").forEach((b,i)=>{if(ids.includes(i))b.style.outline="4px solid #ffd43b"})}
+// Rauswurf
+const DOT=["🔴","🔵","🟢","🟡"];
+const absR=(p,x)=>(p*10+x)%40;
+const rTarget=(p,i)=>{const x=S.P[p][i],t=x<0?(S.die==6?0:null):x+S.die;return t==null||t>43||S.P[p].includes(t)?null:t};
+const rMoves=p=>[0,1,2,3].filter(i=>rTarget(p,i)!=null);
+function rNext(){S.rolled=false;S.tries=0;S.turn=nx(S.turn)}
+function rRoll(){const p=S.turn;if(S.over||S.rolled)return;S.die=1+(Math.random()*6|0);S.rolled=true;
+ if(!rMoves(p).length){if(S.die==6)S.rolled=false;else if(S.P[p].every(x=>x<0||x>39)&&S.tries<2){S.tries++;S.rolled=false}else rNext()}save()}
+function rMove(i){const p=S.turn;if(S.over||!S.rolled)return;const t=rTarget(p,i);if(t==null)return;S.P[p][i]=t;
+ if(t<40)S.P.forEach((a,q)=>{if(q!=p)a.forEach((x,k)=>{if(x>=0&&x<40&&absR(q,x)==absR(p,t))a[k]=-1})});
+ if(S.P[p].every(x=>x>39))end(p);else if(S.die==6)S.rolled=false;else rNext();save()}
+function botR(){if(!S.rolled)return rRoll();const p=S.turn,score=i=>{const t=rTarget(p,i),x=S.P[p][i];const hit=t<40&&S.P.some((a,q)=>q!=p&&a.some(y=>y>=0&&y<40&&absR(q,y)==absR(p,t)));return(hit?200:0)+(x<0?100:0)+(t>39?80:0)+t};
+ rMove(rMoves(p).sort((a,b)=>score(b)-score(a))[0])}
+function ringXY(n){return n<10?[n,0]:n<20?[10,n-10]:n<30?[30-n,10]:[0,40-n]}
+const laneXY=(p,k)=>{const d=k+1;return[[d,d],[10-d,d],[10-d,10-d],[d,10-d]][p]};
+function renderR(mine){el("p","",S.over?result():(mine?"Du bist dran "+DOT[me]:nm(S.turn)+" ist dran "+DOT[S.turn])+(S.die?` · Würfel: ${S.die}`:""));again();
+ if(mine&&!S.rolled)el("button","act","Würfeln 🎲",()=>act("rRoll"));else if(mine)el("p","","Tippe auf die Figur, die ziehen soll.");
+ const cells=Array.from({length:121},()=>["",null,"void"]),at=([x,y])=>cells[y*11+x];
+ for(let n=0;n<40;n++){const c=at(ringXY(n));c[2]="pt"+(n%10?"":" s"+n/10)}
+ for(let p=0;p<4;p++)for(let k=0;k<4;k++)at(laneXY(p,k))[2]="pt s"+p;
+ S.P.forEach((a,p)=>a.forEach((x,i)=>{if(x<0)return;const c=at(x<40?ringXY(absR(p,x)):laneXY(p,x-40));c[0]=DOT[p];if(mine&&p==me&&S.rolled&&rTarget(p,i)!=null){c[1]=()=>act("rMove",i);c[2]+=" mark"}}));
+ grid(11,cells);S.P.forEach((a,p)=>{const h=a.filter(x=>x<0).length;el("p","",`${DOT[p]} ${nm(p)}: ${h} im Haus, ${a.filter(x=>x>39).length} im Ziel`)});
+ if(mine&&S.rolled&&S.die==6){const i=rMoves(me).find(i=>S.P[me][i]<0);if(i!=null)el("button","act","Figur rausbringen",()=>act("rMove",i))}}
 function fan(cards){const f=el("div","fan"),n=cards.length,o=Math.max(4,(58-290/n)/2);cards.forEach(([v,c,fn],i)=>{const d=i-(n-1)/2,b=card(f,v,c,fn);b.style.margin=`0 -${o}px`;b.style.transform=`translateY(${d*d*Math.min(2,60/(n*n))}px) rotate(${d*Math.min(6,50/n)}deg)`})}
 function renderL(){
  const A=S.P[me],pts=x=>(x.done||0)-2*x.stock.length;
@@ -396,29 +559,29 @@ function renderL(){
  const h=el("div","row");card(h,null,"back",()=>act("L","flip"));c(h,A.open.at(-1),"open",0);
  again();
 }
-function opp(q,text,cards){const box=el("div","opp");el("p","",`${isBot(q)?"🤖":"🙂"} ${nm(q)}: ${text}`,null,box);const r=el("div","row",null,null,box);cards.forEach(([v,c])=>card(r,v,c))}
+function opp(q,text,cards){const box=el("div","opp");el("p","",`${nm(q)}: ${text}`,null,box);const r=el("div","row",null,null,box);cards.forEach(([v,c])=>card(r,v,c))}
 const back=n=>Array.from({length:n},()=>[null,"back"]);
 const col=c=>"♥♦".includes(c)?"red":"blk",lbl=c=>S.g=="m"?c.v+c.c:c.v;
 function card(parent,v,cls,fn){const b=el("button","c "+cls,v,fn,parent);if(v!=null&&v!==""&&String(v).length<4)b.dataset.v=v;if(v==null)b.setAttribute("aria-label","Verdeckte Karte");return b}
 const zc=v=>v<0?"neg":v==0?"null":v<5?"low":v<9?"mid":"high";
-const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take};
+const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take,qSwap,qAll,qPass,qKnock,pk,rRoll,rMove,dMove,jPlay,lay,doubt};
 let open=false;
 function render(){
- paint();if(!S)return;const d=el("details","rules");el("summary","","📖 Regeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
+ paint();if(!S)return;const d=el("details","rules");el("summary","","Spielregeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
 }
 function paint(){
  clearTimeout(timer);if(!S)return;app.innerHTML="";app.className=S.g;
  el("button","act","Menü",()=>menu());
- if(S.lobby){el("h2","","Raumcode "+S.code);el("p","",`${S.ids.length} von 10 Spielern sind da.`);
+ if(S.lobby){el("h2","","Raumcode "+S.code);el("p","",`${S.ids.length} von 10 Spielern: `+S.ids.map((_,i)=>S.names[i]||"Spieler "+(i+1)).join(", "));
   if(me==0&&S.ids.length>1)el("button","act","Spiel starten",()=>{const N=Math.max(4,S.ids.length);S=deal(S.g,Array(N).fill(0),N);save()});
   else el("p","",me==0?"Warte auf Mitspieler …":"Der Gastgeber startet das Spiel.");return}
- if(me<0){el("p","","Die Runde hat ohne dich begonnen.");return}
+ if(me<0){el("p","","Du wirst hinzugefügt …");return}
+ if(me>=S.P.length){el("p","","Gerade ist kein Platz frei. Du schaust zu und bist in der nächsten Runde dabei, außer bei Spielen für zwei.");return}
  if(S.g=="l"){if(!S.over&&!li&&(mode=="bot"||me==0)&&S.P.some((_,q)=>isBot(q)))li=setInterval(botL,1000);return renderL()}
- const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW}[S.g],800)};
+ const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW,q:botQ,p:botP,r:botR,h:botH,j:botJ,u:botU}[S.g],800)};
  if(S.g=="a"){renderA(mine);return bot()}
  if(S.g=="d"){renderD(mine);return bot()}
- if(me>=S.P.length){el("p","","Dieses Spiel ist zu zweit, du schaust zu.");return}
- if("tvbwx".includes(S.g)){({t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
+ if("tvbwxqphjur".includes(S.g)){({r:renderR,h:renderH,j:renderJ,u:renderU,q:renderQ,p:renderP,t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
  if(S.g=="s"){renderS(mine);return bot()}
  const grid=(p,parent)=>{const g=el("div","grid",null,null,parent);S.P[p].forEach((c,i)=>card(g,c.o?c.v:null,(c.o?zc(c.v):"back")+(c.x?" gone":""),mine&&p==me?()=>act("tapZ",i):null))};
  const others=el("div",!z?"":S.P.length>2?"others":"small");
