@@ -2,11 +2,11 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kartentisch</title>
-<meta name="claude:search" content="Kartenspiel-Sammlung im Browser mit Menü. Wolkenfeld, Letzte Karte, Turmbau und Ruckzuck, gegen den Computer oder zu zweit an zwei Handys mit einem Raumcode.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alegreya+Sans:wght@500;800&display=swap">
+<meta name="claude:search" content="Kartenspiel-Sammlung im Browser mit Menü. Punktetausch, Farbenjagd, Eins bis Zwölf und Blitzablegen, gegen den Computer oder zu zweit an zwei Handys mit einem Raumcode.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@500;800&display=swap">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#5b2bd9">
+<meta name="theme-color" content="#06172b">
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
 <style>
 :root{box-sizing:border-box;--bg:#e8eef7;--ink:#172345;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -79,22 +79,45 @@ h1{font-family:Rye,Georgia,serif;font-weight:400;color:#f6efdf;text-shadow:2px 3
 .opp,.rules{background:none;border:1px dashed #f6efdf66;border-radius:4px}
 input,.word{border-radius:3px;background:#f3ead8;color:#2a2018}
 .tile small{font-weight:500;font-size:.8rem;line-height:1.2;padding:2px 4px}
+body,body:has(main),body:has(main:not(.menu)){background:#06172b linear-gradient(#3b8fe012 1px,#0000 1px) 0 0/28px 28px;background-image:linear-gradient(#3b8fe014 1px,#0000 1px),linear-gradient(90deg,#3b8fe014 1px,#0000 1px);color:#e8f1ff;font-family:"Exo 2",system-ui,sans-serif}
+.logo{display:block;width:170px;margin:0 auto -14px;-webkit-mask:radial-gradient(closest-side,#000 82%,#0000);mask:radial-gradient(closest-side,#000 82%,#0000)}
+h1{font-family:"Russo One",system-ui,sans-serif;color:#5aa9f2;text-transform:uppercase;letter-spacing:2px;text-shadow:0 3px 0 #05101f;font-size:2rem}
+.tiles .tile,.tiles .tile:nth-child(n){background:#10264a;color:#e8f1ff;border:1px solid #2f6fb8;border-bottom:4px solid #2f6fb8;border-radius:14px;box-shadow:none;transform:none}
+.ic,.tile:nth-child(even) .ic{font-family:"Russo One",sans-serif;color:#f6c445}
+.tile small{color:#a9c4e8}
+.act{background:#f6c445;color:#0b1a33;border:0;border-radius:10px;box-shadow:0 4px 0 #a8781a;font-family:"Russo One",sans-serif;font-weight:400}
+.c.back{border:2px solid #5aa9f2;background:#10264a;position:relative}.c.back::after{content:"⚡︎";position:absolute;inset:0;display:grid;place-items:center;color:#f6c445;font-size:1.2em;transform:none}
+.opp,.rules{background:#10264a99;border:1px solid #2f6fb855;border-radius:12px}
+input,.word{background:#eaf2ff;color:#0b1a33;border:2px solid #2f6fb8;border-radius:10px}
+.ic svg{width:54px;height:54px;fill:none;stroke:#f6c445;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+main.c .board{gap:0}main.c .board button{font-size:2rem;line-height:1}.board .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.board .pb{color:#0b0b0b}
+.qcard{background:#000;color:#fff;border:2px solid #fff;border-radius:14px;padding:18px 14px;margin:8px auto;max-width:260px;min-height:150px;text-align:left;font-weight:800;font-size:1.2rem;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.qcard small{font-weight:500;font-size:.8rem;opacity:.75}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.acard{background:#fff;color:#111;border:0;border-radius:10px;padding:10px;min-height:96px;text-align:left;font-weight:800;font-size:.95rem;box-shadow:0 3px 6px #0008}
+.acard.won{outline:4px solid #f6c445}
+.acard{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.acard small{font-weight:500;font-size:.7rem;color:#555}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const app=document.getElementById("app");
 const keep=(k,v)=>{try{if(v!=null)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
 const myid=keep("kt-id")||"p"+Math.random().toString(36).slice(2,10);keep("kt-id",myid);
-let myName=keep("kt-name")||"";const BOTS=["Emma","Paul","Mia","Ben","Lina","Finn","Ida","Karl","Nele","Theo"];let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
+let myName=keep("kt-name")||"";const BOTS=["Emma","Paul","Mia","Ben","Lina","Finn","Ida","Karl","Nele","Theo","Anna","Jonas","Lea","Luca","Marie","Noah","Sofia","Elias","Clara","Henry","Frida","Oskar","Greta","Anton"];let poll=null,stop2=null,sent=[],seen={},sel=null,li=null,S,me=0,mode="bot",room=null,db=null,stop=null,queue=Promise.resolve(),timer,note="";
 // Hier die Werte aus der Firebase-Konsole eintragen:
 const firebaseConfig={apiKey:"AIzaSyDq6F8-v9nwTiosUJmdRixEPZOkSHEdojI",authDomain:"kartenspiel-36442.firebaseapp.com",projectId:"kartenspiel-36442",appId:"1:646083633797:web:10b95c1df72c3d7982ffec"};
 if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initializeApp(firebaseConfig);db=firebase.firestore();}
 const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
-const names={z:"Wolkenfeld",f:"Letzte Karte",s:"Turmbau",l:"Ruckzuck",m:"Mau-Mau",a:"Arschloch",d:"Durak",p:"Poker",r:"Rauswurf",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={z:"−2",f:"+4",s:"1–12",l:"»»",m:"7",a:"K",d:"♣︎",p:"♠︎",q:"31",u:"?!",x:"A–Z",b:"⚓︎",v:"●●●●",t:"✕○",w:"⚄",h:"⛂",j:"∴",r:"6"};
-const SUB={z:"Karten tauschen, wenig Punkte",f:"Farben und Zahlen ablegen",s:"Stapel von 1 bis 12 bauen",l:"Alle legen gleichzeitig",m:"7 ziehen, 8 aussetzen",a:"Höher legen oder passen",d:"Angreifen und abwehren",p:"Chips, Bluffen, Pot",q:"31 Punkte sammeln",u:"Verdeckt legen und bluffen",x:"Wörter mit einem Buchstaben",b:"Flotte suchen auf dem Raster",v:"4 Steine in eine Reihe",t:"3 in einer Reihe",w:"5 Würfel, 3 Würfe",h:"Schräg ziehen und schlagen",j:"Drei in Reihe, Stein nehmen",r:"Mit 6 raus, Gegner rauswerfen"};
-const RULES={r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt ein Feld in alle Richtungen. Wer nicht mehr ziehen kann, verliert.",
+const names={z:"Punktetausch",f:"Farbenjagd",s:"Eins bis Zwölf",l:"Blitzablegen",m:"Mau-Mau",a:"Arschloch",d:"Durak",c:"Schach",g:"Lückentext",k:"Wer würde am ehesten",n:"Verbotene Wörter",y:"Bibelquiz",o:"Wer bin ich?",e:"Werwolf",p:"Poker",r:"Sechser raus",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={...{g:"<rect x='7' y='9' width='34' height='30' rx='4'/><path d='M13 19h22M13 30h6M29 30h6M22 32h4'/>",k:"<circle cx='24' cy='13' r='7'/><path d='M10 40q14-28 28 0M36 6l6 6M42 6l-6 6'/>",n:"<path d='M8 10h32v22H22l-10 8v-8H8zM18 15l12 12M30 15 18 27'/>",y:"<path d='M24 12q-8-6-18-3v28q10-3 18 3 8-6 18-3V9q-10-3-18 3zM24 12v28M15 17v10M11 20h8'/>",o:"<circle cx='24' cy='24' r='18'/><path d='M18 19q1-6 7-6t6 6q0 4-7 7v3M24 35v1'/>",e:"<path d='M8 8l10 9h12l10-9-2 19-14 15-14-15zM17 25l3 2M31 25l-3 2M22 35h4'/>"},...{"z": "<rect x='7' y='10' width='9' height='12' rx='2'/><rect x='7' y='27' width='9' height='12' rx='2'/><rect x='20' y='10' width='9' height='12' rx='2'/><rect x='20' y='27' width='9' height='12' rx='2'/><rect x='33' y='10' width='9' height='12' rx='2'/><rect x='33' y='27' width='9' height='12' rx='2'/>", "f": "<rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(-24 24 36)'/><rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(24 24 36)'/><circle cx='24' cy='20' r='5' fill='#3b8fe0'/>", "s": "<path d='M6 42h36M11 42V32h8v10M20 42V22h8v20M29 42V12h8v30'/>", "l": "<rect x='12' y='6' width='24' height='36' rx='4'/><path d='M27 11 18 26h7l-4 12 11-17h-7z' fill='#f6c445'/>", "m": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='30' text-anchor='middle' font-size='18' font-weight='800' fill='#f6c445' stroke='none'>7</text>", "a": "<path d='M8 38h32M8 33 6 13l11 9 7-13 7 13 11-9-2 20z'/>", "d": "<path d='M24 6 39 11v12c0 10-7 16-15 19-8-3-15-9-15-19V11zM16 32 32 16M16 16l16 16'/>", "p": "<circle cx='24' cy='24' r='18'/><circle cx='24' cy='24' r='10' stroke-dasharray='4 4'/><text x='24' y='29' text-anchor='middle' font-size='15' font-weight='800' fill='#f6c445' stroke='none'>♠︎</text>", "q": "<path d='M6 30q6-6 12 0t12 0 12 0M6 40q6-6 12 0t12 0 12 0'/><circle cx='30' cy='13' r='5'/><path d='M10 23l9-8 9 8'/>", "u": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='32' text-anchor='middle' font-size='22' font-weight='800' fill='#f6c445' stroke='none'>?</text>", "x": "<circle cx='24' cy='24' r='18'/><path d='M6 24h36M24 6c-12 10-12 26 0 36M24 6c12 10 12 26 0 36'/>", "b": "<path d='M6 31h36l-6 9H12zM15 31v-9h16v9M23 22V8l11 7H23'/>", "v": "<rect x='5' y='5' width='38' height='38' rx='6'/><circle cx='14' cy='34' r='4' fill='#f6c445'/><circle cx='21' cy='27' r='4' fill='#f6c445'/><circle cx='28' cy='20' r='4' fill='#f6c445'/><circle cx='35' cy='13' r='4' fill='#f6c445'/>", "w": "<rect x='9' y='9' width='30' height='30' rx='7'/><circle cx='17' cy='17' r='2.5' fill='#f6c445'/><circle cx='31' cy='17' r='2.5' fill='#f6c445'/><circle cx='24' cy='24' r='2.5' fill='#f6c445'/><circle cx='17' cy='31' r='2.5' fill='#f6c445'/><circle cx='31' cy='31' r='2.5' fill='#f6c445'/>", "t": "<path d='M18 6v36M30 6v36M6 18h36M6 30h36M8 8l6 6M14 8l-6 6'/><circle cx='24' cy='24' r='3'/>", "h": "<ellipse cx='24' cy='33' rx='15' ry='7'/><ellipse cx='24' cy='22' rx='15' ry='7'/><path d='M17 12l2 6h10l2-6-4 3-3-6-3 6z'/>", "j": "<path d='M7 7h34v34H7zM16 16h16v16H16zM24 7v9M24 32v9M7 24h9M32 24h9'/><circle cx='7' cy='7' r='4' fill='#f6c445'/><circle cx='24' cy='7' r='4' fill='#f6c445'/><circle cx='41' cy='7' r='4' fill='#f6c445'/>", "r": "<circle cx='17' cy='16' r='7'/><path d='M9 40q8-30 16 0z'/><path d='M31 22l10 6-10 6M41 28H29'/>", "c": "<path d='M12 42h26M15 36h20M17 36q1-10 6-14l-9 2-3-5 11-9V5l5 6q10 6 7 25z'/><circle cx='21' cy='17' r='1.5' fill='#f6c445'/>"}};
+const SUB={g:"Witzigste Karte gewinnt",k:"Alle stimmen ab",n:"Erklären ohne Tabuwörter",y:"Fragen rund um die Bibel",o:"Biblische Person erraten",e:"Geheime Rollen verteilen",c:"Matt setzen, 1 gegen 1",z:"Karten tauschen, wenig Punkte",f:"Farben und Zahlen ablegen",s:"Stapel von 1 bis 12 bauen",l:"Alle legen gleichzeitig ihren Stapel ab",m:"7 ziehen, 8 aussetzen",a:"Höher legen oder passen",d:"Angreifen und abwehren",p:"Chips, Bluffen, Pot",q:"31 Punkte sammeln",u:"Verdeckt legen und bluffen",x:"Wörter mit einem Buchstaben",b:"Flotte suchen auf dem Raster",v:"4 Steine in eine Reihe",t:"3 in einer Reihe",w:"5 Würfel, 3 Würfe",h:"Schräg ziehen und schlagen",j:"Drei in Reihe, Stein nehmen",r:"Würfeln, ins Ziel, Gegner rauswerfen"};
+const RULES={g:"Einer ist Jury. Die anderen legen die Antwort, die am besten in die Lücke passt. Die Jury wählt, der Gewinner bekommt einen Punkt.",
+k:"Alle stimmen heimlich ab, auf wen die Frage am ehesten zutrifft.",
+n:"Erkläre das Wort, ohne die verbotenen Wörter zu nennen. Die anderen raten laut. Jeder Treffer gibt 1 Punkt.",
+y:"Alle antworten am eigenen Handy. Richtig gibt 1 Punkt.",
+o:"Mit Raum: Du siehst die Personen der anderen, deine nicht. Stellt Ja-Nein-Fragen. Ohne Raum: Handy an die Stirn halten.",
+e:"Ab 4 Mitspielern plus Gastgeber als Erzähler. Jeder sieht nur seine Rolle, der Erzähler sieht alle und leitet Nacht und Tag.",c:"Zu zweit, Weiß beginnt. Es gelten die normalen Regeln mit Rochade und en passant. Ein Bauer auf der letzten Reihe wird automatisch zur Dame.",r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt ein Feld in alle Richtungen. Wer nicht mehr ziehen kann, verliert.",
 j:"Zu zweit. Erst je 9 Steine setzen, dann ziehen. Drei in einer Reihe sind eine Mühle, dann nimmst du einen Stein weg. Mit 3 Steinen darfst du springen. Wer unter 3 fällt oder nicht ziehen kann, verliert.",
 u:"Lege 1 bis 3 Karten verdeckt und sage den Wert an. Der Nächste legt denselben Wert nach oder ruft „Lüge!“. Wer falsch lag, nimmt den Stapel. Wer zuerst leer ist, gewinnt.",p:"Texas Hold’em mit Spielchips. Jeder hat 2 verdeckte Karten, in der Mitte kommen bis zu 5. Mitgehen, um 40 erhöhen, All-in oder aussteigen. Die beste 5-Karten-Hand gewinnt den Pot.",
 q:"Sammle bis 31 in einer Farbe (Ass 11, Bilder 10). Drei gleiche zählen 30,5, drei Asse 33. Tausche eine oder alle Karten, schiebe oder klopfe. Wer am wenigsten hat, verliert ein Leben. Bei 4 verlorenen ist Schluss.",x:"Alle schreiben gleichzeitig Wörter mit dem Buchstaben. Wer fertig ist, drückt Stopp. Allein gesagt 20, einzigartig 10, doppelt 5 Punkte. Ob ein Wort gilt, prüft ihr selbst.",
@@ -108,15 +131,15 @@ l:"Alle spielen gleichzeitig. In die Mitte: erst 1, dann in derselben Farbe aufw
 m:"Lege passend zu Farbe oder Wert, sonst zieh. 7: der Nächste zieht 2. 8: aussetzen. Bube: Farbe wünschen. Wer zuerst leer ist, gewinnt.",
 a:"Lege höhere Karten, gleich viele wie in der Mitte, oder passe. Gleiche Werte gehen beim Antippen mit. Der Letzte ist das Arschloch und tauscht in der nächsten Runde seine beste Karte mit der schlechtesten des Präsidenten.",
 d:"Jeder hat 6 Karten. Der Angreifer legt eine Karte, der Verteidiger schlägt sie höher in derselben Farbe oder mit Trumpf. Nachlegen darf der Angreifer nur Werte, die schon liegen. „Fertig“ beendet den Angriff, „Aufnehmen“ nimmt alles. Danach wird auf 6 nachgezogen. Wer als Letzter Karten hat, ist der Durak."};
-let cat=null;const CATS_M=[["k","Kartenspiele","♥︎ ♠︎","tm","zfslmadpqu"],["b","Brettspiele","⛂ ⛀","tb","rhjbvt"],["y","Partyspiele","A B C","tf","xw"]];
+let cat=null;const CATS_M=[["k","Kartenspiele","♥︎ ♠︎","tm","zfslmadpqu"],["b","Brettspiele","⛂ ⛀","tb","crhjbvt"],["y","Partyspiele","A B C","tf","xwgkyone"]];
 function menu(msg){
 clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
- el("h1","","Kartentisch");
+ const lg=el("img","logo");lg.src="icon-512.png?v=17";lg.alt="";el("h1","","Kartentisch");
  app.className="menu";const who=el("input","word");who.placeholder="Dein Spielername";who.maxLength=12;who.value=myName;who.setAttribute("aria-label","Spielername");who.oninput=()=>{myName=who.value.trim();keep("kt-name",myName)};
  const t=el("div","tiles");
  if(!cat)for(const [k,n,ic,c,games] of CATS_M){const b=el("button","tile "+c,n,()=>{cat=k;menu()},t);el("span","ic",ic,null,b)}
- else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic",ICON[g],null,b);const u=el("small","",SUB[g]);b.prepend?.(u)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
- el("p","",msg||"Wähle ein Spiel. (Version 15)");
+ else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic","",null,b).innerHTML=`<svg viewBox="0 0 48 48">${ICON[g]}</svg>`;const u=el("small","",SUB[g]);b.prepend?.(u)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
+ el("p","",msg||"Wähle ein Spiel. (Version 23)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
@@ -128,7 +151,7 @@ function lobby(g){
  app.className=g;el("p","",RULES[g]);
  el("button","act","Zurück",()=>menu());
 }
-const nx=p=>(p+1)%S.P.length,isBot=q=>mode=="bot"?q!=0:q>=S.ids.length,nm=p=>p==me?"Du":isBot(p)?BOTS[p%10]:S.names?.[p]||"Spieler "+(p+1);
+const nx=p=>(p+1)%S.P.length,isBot=q=>mode=="bot"?q!=0:q>=S.ids.length,nm=p=>p==me?"Du":isBot(p)?(S.bots||BOTS)[p%10]:S.names?.[p]||"Spieler "+(p+1);
 const mdoc=()=>db.doc("m"+S.key+"/"+myid);
 async function create(g){
  await dbReady;if(!db)return menu("Online geht erst, wenn die Firebase-Werte eingetragen sind.");
@@ -149,7 +172,7 @@ function listen(){
  const onMoves=q=>{if(!S)return;q.docs.forEach(d=>{
   const nick=String(d.data().name||"").slice(0,12);if(!S.ids.includes(d.id)&&S.ids.length<10){S.names[S.ids.length]=nick;S.ids.push(d.id);save()}else{const i=S.ids.indexOf(d.id);if(i>0&&S.names[i]!=nick){S.names[i]=nick;save()}}
   const who=S.ids.indexOf(d.id),a=d.data().a;if(who<1||S.lobby)return;
-  for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.f=="slf"){if(m.n==S.round)slf(who,...m.a)}else if(m.f=="ready"){if(m.n==S.round&&who<2)ready(who,...m.a)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
+  for(let j=seen[d.id]||0;j<a.length;j++){seen[d.id]=j+1;const m=a[j];if(S.g=="l"){applyL(who,...m.a,m.id)}else if(m.f=="slf"){if(m.n==S.round)slf(who,...m.a)}else if(m.f=="pa"){if(m.n==S.round)pa(who,...m.a)}else if(m.f=="ready"){if(m.n==S.round&&who<2)ready(who,...m.a)}else if(m.n==S.n&&S.turn==who&&!S.over)MOVES[m.f](...m.a)}
  })};
  const onRoom=snap=>{if(!S||!snap.exists||me==0)return;const n=JSON.parse(snap.data().s);if(n.n>S.n){S=n;me=S.ids.indexOf(myid);render()}};
  const fail=()=>{note="Verbindung hakt …";if(S)render()};
@@ -165,11 +188,14 @@ function act(f,...a){
 }
 function save(){S.n++;if(mode=="net"){const data={s:JSON.stringify(S)},d=room;queue=queue.then(()=>d.set(data)).catch(()=>{note="Speichern fehlgeschlagen.";render()})}render()}
 function deal(g,total,N){
- if("tvbhj".includes(g)){N=2;total=total.slice(0,2)}
+ if("tvbhjc".includes(g)){N=2;total=total.slice(0,2)}
  if(g=="r"){N=4;total=[0,1,2,3].map(i=>total[i]||0)}
+ if("gkyone".includes(g)){N=mode=="net"?("gky".includes(g)?Math.max(4,S.ids.length):S.ids.length):("gky".includes(g)?4:1);total=Array.from({length:N},(_,i)=>total[i]||0)}
  if(g=="x"){N=mode=="net"?Math.max(4,S.ids.length):4;total=Array.from({length:N},(_,i)=>total[i]||0)}
- const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,names:S&&S.names,key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
+ const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,names:S&&S.names,bots:S&&S.g==g&&S.bots||shuffle([...BOTS]).slice(0,10),key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
  if(g=="r"){S2.P=all(()=>[-1,-1,-1,-1]);Object.assign(S2,{die:0,rolled:false,tries:0,win:null})}
+ else if(g=="c"){S2.P=[0,1];Object.assign(S2,{castle:"KQkq",ep:null,quiet:0,win:null});S2.b=[..."rnbqkbnr"+"p".repeat(8)].concat(Array(32).fill(""),[..."P".repeat(8)+"RNBQKBNR"])}
+ else if("gkyone".includes(g)){S2.P=all(()=>0);Object.assign(S2,partyDeal(g,N,S2.bots));S2.total=total}
  else if(g=="h"){S2.P=[0,1];const b=Array(64).fill(0);for(let i=0;i<64;i++)if((i%8+(i>>3))%2){if(i<24)b[i]=2;if(i>=40)b[i]=1}Object.assign(S2,{b,chain:null,quiet:0,win:null})}
  else if(g=="j"){S2.P=[0,1];Object.assign(S2,{b:Array(24).fill(0),hand:[9,9],take:false,quiet:0,win:null})}
  else if(g=="u"){for(let k=0;k<(N>6?2:1);k++)for(const c of "♠♥♦♣")for(let v=7;v<=14;v++)d.push({c,v});shuffle(d);
@@ -207,7 +233,7 @@ function deal(g,total,N){
  S2.deck=d;return S2;
 }
 function pull(){if(!S.deck.length){const top=S.disc.pop();S.deck=shuffle(S.disc);S.disc=[top]}return S.deck.pop()}
-// Wolkenfeld
+// Punktetausch
 const score=p=>S.P[p].reduce((s,c)=>s+(c.o&&!c.x?c.v:0),0);
 function columns(p){for(let c=0;c<4;c++){const col=[c,c+4,c+8].map(i=>S.P[p][i]);if(col.every(k=>k.o&&!k.x&&k.v==col[0].v)){col.forEach(k=>k.x=1);S.disc.push(col[0].v,col[0].v,col[0].v)}}}
 function swap(p,i,v){const c=S.P[p][i];S.disc.push(c.v);c.v=v;c.o=1}
@@ -241,7 +267,7 @@ function botZ(){
   a.forEach((c,i)=>{if(!c.x&&(t<0||c.v>a[t].v))t=i})}
  swap(t0,t,v);endZ(t0);
 }
-// Letzte Karte
+// Farbenjagd
 const wild=c=>c.c=="w"||(S.g=="m"&&c.v=="B"),fits=c=>wild(c)||c.c==S.color||c.v===S.disc.at(-1).v;
 function playF(i,color){
  const p=S.turn,c=S.P[p][i];if(!fits(c))return;
@@ -259,7 +285,7 @@ function botF(){
  const best=(S.g=="m"?"♠♥♦♣":"rgby").split("").sort((x,y)=>h.filter(c=>c.c==y).length-h.filter(c=>c.c==x).length)[0];
  playF(i,wild(h[i])?best:null);
 }
-// Turmbau
+// Eins bis Zwölf
 const fitsS=(v,i)=>v==0||v==S.build[i]+1;
 function draw5(p){const h=S.P[p].hand;while(h.length<5){if(!S.deck.length){S.deck=shuffle(S.used);S.used=[]}if(!S.deck.length)break;h.push(S.deck.pop())}}
 const source=(p,k,i)=>k=="stock"?S.P[p].stock:k=="hand"?S.P[p].hand:S.P[p].side[i];
@@ -293,7 +319,7 @@ function again(){
  if(mode=="bot"||me==0)el("button","act",done?"Neues Spiel":"Nächste Runde",()=>{sel=null;const N=mode=="net"?Math.max(4,S.ids.length):S.P.length;S=deal(S.g,Array.from({length:N},(_,i)=>done?0:S.total[i]||0),N);if(mode=="net")save();else render()});
  else el("p","","Der Gastgeber startet die nächste Runde.");
 }
-// Ruckzuck
+// Blitzablegen
 const spot=c=>c.v==1?S.mid.length:S.mid.findIndex(m=>m.c==c.c&&m.v==c.v-1);
 function playL(p,k,i){
  const P=S.P[p],c=k=="stock"?P.stock.at(-1):k=="row"?P.row[i]:P.open.at(-1);if(S.over||!c)return false;const t=spot(c);if(t<0)return false;
@@ -513,7 +539,7 @@ function renderJ(mine){el("p","",S.over?result():!mine?nm(S.turn)+" ist dran …
 // Lügen
 function uWin(){const l=S.last;if(l&&!S.P[l.p].length){end(l.p);return true}return false}
 function lay(list,rank){const p=S.turn,ids=String(list).split(",").map(Number);if(S.over||!ids.length||ids.length>3||ids.some(i=>!S.P[p][i]))return;if(uWin())return save();
- S.claim=S.claim||rank;const cards=ids.map(i=>S.P[p][i]);S.P[p]=S.P[p].filter((_,i)=>!ids.includes(i));S.pile.push(...cards);S.last={p,cards};S.info=`${S.names?.[p]||(isBot(p)?BOTS[p%10]:"Spieler "+(p+1))} legt ${cards.length}× ${al(S.claim)}.`;sel=null;S.turn=nx(p);save()}
+ S.claim=S.claim||rank;const cards=ids.map(i=>S.P[p][i]);S.P[p]=S.P[p].filter((_,i)=>!ids.includes(i));S.pile.push(...cards);S.last={p,cards};S.info=`${S.names?.[p]||(isBot(p)?(S.bots||BOTS)[p%10]:"Spieler "+(p+1))} legt ${cards.length}× ${al(S.claim)}.`;sel=null;S.turn=nx(p);save()}
 function doubt(){const p=S.turn,l=S.last;if(S.over||!l)return;const lie=l.cards.some(c=>c.v!=S.claim),loser=lie?l.p:p;S.P[loser].push(...S.pile);S.P[loser].sort((a,b)=>a.v-b.v);
  S.info=lie?"Gelogen! Der Leger nimmt den Stapel.":"Wahr! Wer gezweifelt hat, nimmt den Stapel.";S.pile=[];S.claim=null;S.last=null;sel=null;S.turn=lie?p:l.p;if(!lie&&!S.P[l.p].length)end(l.p);save()}
 function botU(){const h=S.P[S.turn];if(S.last){const have=h.filter(c=>c.v==S.claim).length;if(!S.P[S.last.p].length||have+S.last.cards.length>4||Math.random()<.12)return doubt()}
@@ -526,7 +552,7 @@ function renderU(mine){if(typeof sel!="string"||!mine)sel="";const ids=sel?sel.s
  if(mine&&ids.length){if(S.claim)el("button","act",`Als ${al(S.claim)} legen`,()=>act("lay",sel,S.claim));else{const r=el("div","row");for(let v=7;v<=14;v++)el("button","act",al(v),()=>act("lay",sel,v),r)}}
  fan(S.P[me].map((c,i)=>[al(c.v)+c.c,col(c.c),mine?()=>{const n=ids.includes(i)?ids.filter(x=>x!=i):ids.concat(i).slice(-3);sel=n.join();render()}:null]));
  app.querySelectorAll?.(".fan .c").forEach((b,i)=>{if(ids.includes(i))b.style.outline="4px solid #ffd43b"})}
-// Rauswurf
+// Sechser raus
 const DOT=["🔴","🔵","🟢","🟡"];
 const absR=(p,x)=>(p*10+x)%40;
 const rTarget=(p,i)=>{const x=S.P[p][i],t=x<0?(S.die==6?0:null):x+S.die;return t==null||t>43||S.P[p].includes(t)?null:t};
@@ -549,6 +575,75 @@ function renderR(mine){el("p","",S.over?result():(mine?"Du bist dran "+DOT[me]:n
  S.P.forEach((a,p)=>a.forEach((x,i)=>{if(x<0)return;const c=at(x<40?ringXY(absR(p,x)):laneXY(p,x-40));c[0]=DOT[p];if(mine&&p==me&&S.rolled&&rTarget(p,i)!=null){c[1]=()=>act("rMove",i);c[2]+=" mark"}}));
  grid(11,cells);S.P.forEach((a,p)=>{const h=a.filter(x=>x<0).length;el("p","",`${DOT[p]} ${nm(p)}: ${h} im Haus, ${a.filter(x=>x>39).length} im Ziel`)});
  if(mine&&S.rolled&&S.die==6){const i=rMoves(me).find(i=>S.P[me][i]<0);if(i!=null)el("button","act","Figur rausbringen",()=>act("rMove",i))}}
+// Schach
+const side=x=>x?(x==x.toUpperCase()?0:1):-1;
+const DIRS={n:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],b:[[1,1],[1,-1],[-1,1],[-1,-1]],r:[[1,0],[-1,0],[0,1],[0,-1]]};DIRS.q=DIRS.k=DIRS.b.concat(DIRS.r);
+const step=(f,dx,dy)=>{const x=f%8+dx,y=(f>>3)+dy;return x<0||x>7||y<0||y>7?-1:y*8+x};
+function hit(b,sq,by){const is=(t,ch)=>t>=0&&side(b[t])==by&&ch.includes(b[t].toLowerCase());
+ if([-1,1].some(dx=>is(step(sq,dx,by?-1:1),"p"))||DIRS.n.some(([x,y])=>is(step(sq,x,y),"n"))||DIRS.k.some(([x,y])=>is(step(sq,x,y),"k")))return true;
+ return[["b","bq"],["r","rq"]].some(([d,ch])=>DIRS[d].some(([x,y])=>{let t=step(sq,x,y);while(t>=0&&!b[t])t=step(t,x,y);return is(t,ch)}))}
+const checked=(b,p)=>hit(b,b.indexOf(p?"k":"K"),1-p);
+function after(b,m,ep){const n=[...b],x=n[m.f];if(x.toLowerCase()=="p"){if(m.t===ep)n[m.t+(side(x)?-8:8)]="";}n[m.t]=x=="P"&&m.t<8?"Q":x=="p"&&m.t>55?"q":x;n[m.f]="";
+ if(x.toLowerCase()=="k"&&Math.abs(m.t-m.f)==2){const r=m.t>m.f?m.f+3:m.f-4;n[(m.f+m.t)/2]=n[r];n[r]=""}return n}
+function legal(b,p,ep,castle){const out=[];b.forEach((x,f)=>{if(side(x)!=p)return;const k=x.toLowerCase(),add=t=>out.push({f,t});
+ if(k=="p"){const d=p?1:-1,t=step(f,0,d);if(t>=0&&!b[t]){add(t);const u=step(f,0,2*d);if((f>>3)==(p?1:6)&&!b[u])add(u)}for(const dx of[-1,1]){const c=step(f,dx,d);if(c>=0&&(side(b[c])==1-p||c===ep))add(c)}}
+ else for(const[dx,dy]of DIRS[k]){let t=step(f,dx,dy);while(t>=0&&side(b[t])!=p){add(t);if(b[t]||"nk".includes(k))break;t=step(t,dx,dy)}}
+ if(k=="k"&&f==(p?4:60)&&!hit(b,f,1-p))for(const[r,dir,len]of[[p?"k":"K",1,2],[p?"q":"Q",-1,3]])if(castle.includes(r)&&b[dir>0?f+3:f-4]==(p?"r":"R")&&Array.from({length:len},(_,i)=>f+dir*(i+1)).every(t=>!b[t])&&!hit(b,f+dir,1-p))add(f+2*dir)});
+ return out.filter(m=>!checked(after(b,m,ep),p))}
+function cMove(f,t){const p=S.turn,m=legal(S.b,p,S.ep,S.castle).find(m=>m.f==f&&m.t==t);if(!m||S.over)return;const x=S.b[f].toLowerCase();S.quiet=x=="p"||S.b[t]?0:S.quiet+1;
+ S.b=after(S.b,m,S.ep);S.ep=x=="p"&&Math.abs(t-f)==16?(f+t)/2:null;
+ for(const[q,r]of[[60,"KQ"],[4,"kq"],[63,"K"],[56,"Q"],[7,"k"],[0,"q"]])if(f==q||t==q)for(const c of r)S.castle=S.castle.replace(c,"");
+ sel=null;S.turn=1-p;if(!legal(S.b,S.turn,S.ep,S.castle).length)end(checked(S.b,S.turn)?p:null);else if(S.quiet>=100||S.b.filter(Boolean).length<3)end(null);save()}
+function botC(){const p=S.turn,V={p:1,n:3,b:3.2,r:5,q:9,k:0},score=b=>b.reduce((a,x,i)=>x?a+(side(x)==p?1:-1)*(V[x.toLowerCase()]+(Math.abs(i%8-3.5)+Math.abs((i>>3)-3.5)<3?.15:0)):a,0);
+ let top=-1e9,pick;for(const m of shuffle(legal(S.b,p,S.ep,S.castle))){const b=after(S.b,m,S.ep),re=legal(b,1-p,null,"");let v=re.length?Math.min(...re.map(r=>score(after(b,r,null)))):checked(b,1-p)?999:-50;if(v>top){top=v;pick=m}}cMove(pick.f,pick.t)}
+function renderC(mine){el("p","",S.over?result():(mine?"Du bist dran ("+(me?"Schwarz":"Weiß")+")":nm(S.turn)+" überlegt …")+(checked(S.b,S.turn)?" · Schach!":""));again();
+ const ms=mine?legal(S.b,me,S.ep,S.castle):[];grid(8,S.b.map((_,k)=>{const i=me==1?63-k:k,x=S.b[i],to=ms.some(m=>m.f===sel&&m.t==i),from=ms.some(m=>m.f==i);
+  return[x?{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}[x.toLowerCase()]+"\uFE0E":"",to?()=>act("cMove",sel,i):from?()=>{sel=i;render()}:null,((i%8+(i>>3))%2?"dk":"lt")+(x?side(x)?" pb":" pw":"")+(to||sel===i&&from?" mark":"")]}))}
+// Partyspiele
+const BLANKS=["Beim Gemeindefest gab es plötzlich nur noch ___.|Apostelgeschichte 2,46", "Noah hat heimlich auch ___ mit in die Arche genommen.|1. Mose 7,8", "Eutychus schlief bei der Predigt ein und träumte von ___.|Apostelgeschichte 20,9", "Lobet ihn mit Pauken, Harfen und ___!|Psalm 150,4", "Die Mauern von Jericho fielen wegen ___.|Josua 6,20", "Die Frau suchte die ganze Wohnung ab und fand nur ___.|Lukas 15,8", "Jona fand im Bauch des Fisches ___.|Jona 2,1", "Die Israeliten murrten in der Wüste, weil es schon wieder ___ gab.|2. Mose 16,3", "Zachäus stieg auf den Baum, um endlich ___ zu sehen.|Lukas 19,4", "David zog gegen Goliath mit fünf Steinen und ___.|1. Samuel 17,40", "Ein Junge hatte fünf Brote, zwei Fische und ___ dabei.|Johannes 6,9", "Auf der Hochzeit zu Kana ging leider ___ aus.|Johannes 2,3", "Adam sagte: Ich war es nicht, es war ___!|1. Mose 3,12", "In Babel verstand plötzlich niemand mehr ___.|1. Mose 11,7", "Bileams Esel blieb stehen wegen ___.|4. Mose 22,27", "Die Weisen brachten Gold, Weihrauch und ___.|Matthäus 2,11", "Petrus ging auf dem Wasser, bis er ___ sah.|Matthäus 14,30", "Die Raben brachten Elia jeden Morgen ___.|1. Könige 17,6", "Simsons wahres Geheimnis war ___.|Richter 16,17", "Der verlorene Sohn gab sein ganzes Erbe für ___ aus.|Lukas 15,13", "Der Samariter hatte zum Glück ___ dabei.|Lukas 10,34", "Fünf Jungfrauen hatten Öl, die anderen nur ___.|Matthäus 25,3", "Josefs bunter Rock roch verdächtig nach ___.|1. Mose 37,31", "Im Hauskreis sorgt immer ___ für Stimmung.|Matthäus 18,20", "Mein Gebetsanliegen diese Woche: ___.|Philipper 4,6"];
+const ANSWERS=["Noahs Stechmücken-Pärchen|1. Mose 7,8", "Bileams sprechender Esel|4. Mose 22,28", "der Fischgeruch an Jona|Jona 2,11", "40 Jahre ohne Navi|4. Mose 14,33", "Manna von gestern mit Würmern|2. Mose 16,20", "Wachteln, bis sie zur Nase rauskommen|4. Mose 11,20", "Esaus teures Linsengericht|1. Mose 25,34", "Simsons neue Kurzhaarfrisur|Richter 16,19", "Goliaths Schuhgröße|1. Samuel 17,4", "Sauls viel zu große Rüstung|1. Samuel 17,38", "Absaloms Haare im Baum|2. Samuel 18,9", "König Eglons Übergewicht|Richter 3,17", "Davids wilder Tanz|2. Samuel 6,14", "Zachäus auf Zehenspitzen|Lukas 19,4", "Petrus’ Schwimmstunde|Matthäus 14,30", "ein Loch im Dach vom Nachbarn|Markus 2,4", "600 Liter Wein als Nachschub|Johannes 2,6", "zwölf Körbe Reste|Johannes 6,13", "eine Münze im Fischmaul|Matthäus 17,27", "ein Kamel vor dem Nadelöhr|Markus 10,25", "der Balken im eigenen Auge|Matthäus 7,3", "ein verschlucktes Kamel|Matthäus 23,24", "Salz, das nicht mehr salzt|Matthäus 5,13", "Lots Frau als Salzstreuer|1. Mose 19,26", "Adams fehlende Rippe|1. Mose 2,21", "Feigenblätter als Sommermode|1. Mose 3,7", "Methusalems 969 Geburtstagskerzen|1. Mose 5,27", "ein Turmbau ohne Baugenehmigung|1. Mose 11,4", "Jakobs Kopfkissen aus Stein|1. Mose 28,11", "Josefs bunter Rock|1. Mose 37,3", "sieben magere Kühe mit Hunger|1. Mose 41,3", "Frösche im Backofen|2. Mose 7,28", "ein brennender Busch, der redet|2. Mose 3,4", "Moses müde Arme|2. Mose 17,12", "das goldene Kalb|2. Mose 32,4", "die Posaunen von Jericho|Josua 6,20", "eine Sonne, die Überstunden macht|Josua 10,13", "Gideons klatschnasse Wolle|Richter 6,38", "300 Männer mit Töpfen und Fackeln|Richter 7,16", "Honig aus dem Löwen|Richter 14,8", "Raben als Lieferdienst|1. Könige 17,6", "ein Ölkrug, der nie leer wird|1. Könige 17,16", "ein schwimmendes Beil|2. Könige 6,6", "siebenmal Untertauchen im Jordan|2. Könige 5,14", "ein Schatten im Rückwärtsgang|2. Könige 20,11", "ein König, der Gras frisst|Daniel 4,30", "Gekritzel an der Wand|Daniel 5,5", "Löwen mit Maulsperre|Daniel 6,23", "Daniels Gemüsediät|Daniel 1,12", "klappernde Knochen|Hesekiel 37,7", "Jonas vertrockneter Sonnenschirm|Jona 4,7", "Heuschrecken mit Honig|Matthäus 3,4", "ein Hahn ohne Taktgefühl|Matthäus 26,74", "ein Nickerchen mitten im Sturm|Markus 4,38", "die fiebrige Schwiegermutter|Matthäus 8,14", "Marta allein beim Abwasch|Lukas 10,40", "das gemästete Kalb|Lukas 15,23", "ein vergrabenes Talent|Matthäus 25,25", "ein winziges Senfkorn|Matthäus 13,31", "Thomas, der Beweise will|Johannes 20,25", "der Wettlauf zum leeren Grab|Johannes 20,4", "Petrus, ausgesperrt vor der Tür|Apostelgeschichte 12,14", "eine Schlange an Paulus’ Hand|Apostelgeschichte 28,3", "Paulus im Wäschekorb|Apostelgeschichte 9,25", "ein heiliger Kuss zur Begrüßung|Römer 16,16", "der vergessene Mantel von Paulus|2. Timotheus 4,13", "Eutychus’ Fenstersturz|Apostelgeschichte 20,9", "die verlorene Münze unterm Sofa|Lukas 15,8", "Noahs betrunkener Feierabend|1. Mose 9,21", "Sara, die heimlich lacht|1. Mose 18,12", "ein Stab, der zur Schlange wird|2. Mose 7,10"];
+const WOULD=["… im Gottesdienst einschlafen?","… den letzten Kuchen nehmen?","… zu spät kommen?","… ein Lied falsch mitsingen?","… spontan auf die Bühne gehen?","… sich im Wald verlaufen?","… beim Spielen schummeln?","… ein Tier mit nach Hause bringen?","… den Geburtstag von jemandem vergessen?","… beim Film weinen?","… Millionär werden?","… das Handy im Kühlschrank liegen lassen?"];
+const TABOO=["Arche|Noah,Schiff,Tiere,Wasser","Krippe|Jesus,Stall,Weihnachten,Stroh","Goliath|David,Riese,Stein,groß","Kaffee|trinken,Bohne,heiß,Tasse","Hochzeit|heiraten,Braut,Ring,Kirche","Löwe|Tier,Mähne,brüllen,Daniel","Geburtstag|Kuchen,Jahr,Geschenk,Kerzen","Urlaub|Reise,Strand,frei,Koffer","Regenbogen|Farben,Regen,Sonne,Himmel","Kühlschrank|kalt,Essen,Küche,Milch","Apostel|Jünger,zwölf,Jesus,Paulus","Feuerwehr|löschen,Brand,rot,Wasser"];
+const QUIZ=["Wer baute die Arche?|Noah|Mose|Abraham","Wie viele Jünger berief Jesus als Apostel?|12|7|40","Wer besiegte Goliath?|David|Saul|Simson","In welcher Stadt wurde Jesus geboren?|Bethlehem|Nazareth|Jerusalem","Wer wurde von einem großen Fisch verschluckt?|Jona|Petrus|Elia","Was ist das erste Buch der Bibel?|1. Mose|Psalmen|Matthäus","Wer führte Israel aus Ägypten?|Mose|Josef|Josua","Wer verleugnete Jesus dreimal?|Petrus|Judas|Thomas","Wie viele Tage regnete es bei der Sintflut?|40|7|100","Wer saß in der Löwengrube?|Daniel|Joseph|Jeremia","Was war Matthäus von Beruf?|Zöllner|Fischer|Zimmermann","Wer war für seine Weisheit bekannt?|Salomo|Herodes|Lot"];
+const PERSONS=["Adam","Eva","Noah","Abraham","Sara","Josef","Mose","Josua","Ruth","Samuel","David","Goliath","Salomo","Elia","Jona","Daniel","Ester","Maria","Petrus","Paulus","Zachäus","Lazarus"];
+const rnd=a=>a[Math.random()*a.length|0];
+function partyDeal(g,N,bots){const o={round:Date.now()+Math.random(),ph:"a",pick:Array(N).fill(null),bots},botq=q=>isBot(q),list=Array.from({length:N},(_,q)=>q);
+ if(g=="g"){o.judge=S&&S.g=="g"?(S.judge+1)%N:0;o.q=rnd(BLANKS);const prev=S&&S.g=="g"&&S.hand;let pile=prev?[...S.pile]:[];o.hand=list.map(q=>prev&&prev[q]?prev[q].filter(a=>a!=S.pick[q]):[]);
+  o.hand.forEach(h=>{while(h.length<10){if(!pile.length){const used=o.hand.flat();pile=shuffle(ANSWERS.filter(a=>!used.includes(a)));if(!pile.length)pile=shuffle([...ANSWERS])}h.push(pile.pop())}});o.pile=pile;o.order=shuffle(list.filter(q=>q!=o.judge));list.forEach(q=>{if(botq(q)&&q!=o.judge)o.pick[q]=rnd(o.hand[q])});if(o.order.every(q=>o.pick[q]!=null))o.ph="b"}
+ if(g=="k"){o.q=rnd(WOULD);list.forEach(q=>{if(botq(q))o.pick[q]=Math.random()*N|0})}
+ if(g=="y"){const[q,...a]=rnd(QUIZ).split("|");o.q=q;o.right=a[0];o.opts=shuffle([...a]);list.forEach(q=>{if(botq(q))o.pick[q]=Math.random()<.5?a[0]:rnd(a)})}
+ if(g=="n"){o.turnP=S&&S.g=="n"?(S.turnP+1)%N:0;o.q=rnd(TABOO)}
+ if(g=="o"){o.who=shuffle([...PERSONS]).slice(0,N)}
+ if(g=="e"){const n=N-1,wolves=Math.max(1,Math.floor(n/4)),r=shuffle([...Array(wolves).fill("Werwolf 🐺"),"Seherin 🔮",...Array(Math.max(0,n-wolves-1)).fill("Dorfbewohner 🏡")].slice(0,n));o.roles=["Erzähler",...r]}
+ return o}
+function pa(p,v){if(S.over)return;
+ if(S.g=="g"){if(S.ph=="a"&&p!=S.judge&&S.pick[p]==null)S.pick[p]=v;else if(S.ph=="b"&&p==S.judge){S.win=+v;S.total[S.win]++;S.over=true}}
+ else if((S.g=="k"||S.g=="y")&&S.pick[p]==null)S.pick[p]=v;
+ else if(S.g=="n"&&p==S.turnP){if(v=="ok")S.total[p]++;S.over=true}
+ partyCheck();save()}
+function partyCheck(){if(S.over)return;if(S.g=="g"&&S.ph=="a"&&S.order.every(q=>S.pick[q]!=null)){S.ph="b";if(isBot(S.judge)){S.win=rnd(S.order);S.total[S.win]++;S.over=true}}
+ if((S.g=="k"||S.g=="y")&&S.pick.every(x=>x!=null)){S.over=true;if(S.g=="y")S.pick.forEach((x,q)=>{if(x==S.right)S.total[q]++})}}
+let sentKey="";
+function psend(v){if(mode=="bot"||me==0)pa(me,v);else{sentKey=S.round+S.ph;send({f:"pa",a:[v],n:S.round});render()}}
+function renderParty(){const g=S.g,btn=(t,v)=>el("button","cat",t,()=>psend(v)),sent=sentKey==S.round+S.ph,score=()=>el("p","",S.total.map((v,q)=>`${nm(q)}: ${v}`).join(" · "));
+ if(g=="g"){const[q,ref]=S.q.split("|"),qc=el("div","qcard",q);el("small","",ref,null,qc);
+  el("p","",`Jury: ${nm(S.judge)} · Stapel: ${S.pile.length}`);
+  const white=(t,fn,cls,parent,who)=>{const[x,r]=t.split("|"),b=el("button","acard"+(cls||""),x,fn,parent);el("small","",who?r+" · "+who:r,null,b);return b},table=el("div","cards");
+  if(S.over){el("h2","",`🏆 ${nm(S.win)} gewinnt die Karte`);S.order.forEach(p=>white(S.pick[p],null,p==S.win?" won":"",table,nm(p)));score()}
+  else if(S.ph=="b"){el("p","",me==S.judge?"Wähle die beste Karte:":"Die Jury entscheidet …");S.order.forEach(p=>white(S.pick[p],me==S.judge&&!sent?()=>psend(p):null,"",table))}
+  else el("p","",me==S.judge?"Du bist die Jury. Warte auf die Karten …":S.pick[me]!=null||sent?"Karte liegt. Warte auf die anderen …":"Wähle eine Karte aus deiner Hand:");
+  el("p","",`Deine Karten (${S.hand[me].length})`);const can=!S.over&&S.ph=="a"&&me!=S.judge&&S.pick[me]==null&&!sent,mine_=el("div","cards");S.hand[me].forEach(a=>white(a,can?()=>psend(a):null,S.pick[me]==a?" won":"",mine_))}
+ if(g=="k"){el("h2","","Wer würde am ehesten "+S.q);
+  if(S.over)S.P.forEach((_,q)=>el("p","",`${nm(q)}: ${S.pick.filter(x=>x==q).length} Stimmen`));else if(S.pick[me]==null&&!sent)S.P.forEach((_,q)=>btn(nm(q),q));else el("p","","Warte auf die anderen …")}
+ if(g=="y"){el("h2","",S.q);if(S.over){el("p","",`Richtig: ${S.right}. Deine Antwort: ${S.pick[me]}`);score()}else if(S.pick[me]==null&&!sent)S.opts.forEach(a=>btn(a,a));else el("p","","Warte auf die anderen …")}
+ if(g=="n"){const[w,no]=S.q.split("|");el("p","",`${nm(S.turnP)} erklärt.`);
+  if(S.over){el("h2","",`Das Wort war: ${w}`);score()}else if(me==S.turnP){el("h1","",w);el("p","","Verboten: "+no.split(",").join(", "));btn("✅ Erraten","ok");btn("⏭️ Nicht erraten","no")}else el("p","","Rate laut mit!")}
+ if(g=="o"){if(mode=="bot"){el("p","","Halte das Handy an die Stirn:");el("h1","",S.who[0])}else S.who.forEach((w,q)=>el("h2","",q==me?"Du: ???":`${nm(q)}: ${w}`));
+  if(mode=="bot"||me==0)el("button","act","Neue Personen",()=>{S=deal("o",S.total,S.P.length);save()})}
+ if(g=="e"){if(S.P.length<5)el("p","","Werwolf braucht einen Raum mit mindestens 5 Handys: 1 Erzähler und 4 Mitspieler.");
+  else if(me==0){el("p","","Du bist der Erzähler. 1. Nacht: Werwölfe wählen ein Opfer. 2. Die Seherin prüft eine Person. 3. Tag: Alle beraten und stimmen ab.");S.roles.slice(1).forEach((r,i)=>el("p","",`${nm(i+1)}: ${r}`));el("button","act","Rollen neu verteilen",()=>{S=deal("e",S.total,S.P.length);save()})}
+  else{el("p","","Deine geheime Rolle:");el("h1","",S.roles[me])}}
+ again()}
 function fan(cards){const f=el("div","fan"),n=cards.length,o=Math.max(4,(58-290/n)/2);cards.forEach(([v,c,fn],i)=>{const d=i-(n-1)/2,b=card(f,v,c,fn);b.style.margin=`0 -${o}px`;b.style.transform=`translateY(${d*d*Math.min(2,60/(n*n))}px) rotate(${d*Math.min(6,50/n)}deg)`})}
 function renderL(){
  const A=S.P[me],pts=x=>(x.done||0)-2*x.stock.length;
@@ -566,7 +661,7 @@ const back=n=>Array.from({length:n},()=>[null,"back"]);
 const col=c=>"♥♦".includes(c)?"red":"blk",lbl=c=>S.g=="m"?c.v+c.c:c.v;
 function card(parent,v,cls,fn){const b=el("button","c "+cls,v,fn,parent);if(v!=null&&v!==""&&String(v).length<4)b.dataset.v=v;if(v==null)b.setAttribute("aria-label","Verdeckte Karte");return b}
 const zc=v=>v<0?"neg":v==0?"null":v<5?"low":v<9?"mid":"high";
-const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take,qSwap,qAll,qPass,qKnock,pk,rRoll,rMove,dMove,jPlay,lay,doubt};
+const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take,qSwap,qAll,qPass,qKnock,pk,cMove,rRoll,rMove,dMove,jPlay,lay,doubt};
 let open=false;
 function render(){
  paint();if(!S)return;const d=el("details","rules");el("summary","","Spielregeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
@@ -580,10 +675,11 @@ function paint(){
  if(me<0){el("p","","Du wirst hinzugefügt …");return}
  if(me>=S.P.length){el("p","","Gerade ist kein Platz frei. Du schaust zu und bist in der nächsten Runde dabei, außer bei Spielen für zwei.");return}
  if(S.g=="l"){if(!S.over&&!li&&(mode=="bot"||me==0)&&S.P.some((_,q)=>isBot(q)))li=setInterval(botL,1000);return renderL()}
- const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW,q:botQ,p:botP,r:botR,h:botH,j:botJ,u:botU}[S.g],800)};
+ const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW,q:botQ,p:botP,c:botC,r:botR,h:botH,j:botJ,u:botU}[S.g],800)};
  if(S.g=="a"){renderA(mine);return bot()}
  if(S.g=="d"){renderD(mine);return bot()}
- if("tvbwxqphjur".includes(S.g)){({r:renderR,h:renderH,j:renderJ,u:renderU,q:renderQ,p:renderP,t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
+ if("tvbwxqphjurc".includes(S.g)){({c:renderC,r:renderR,h:renderH,j:renderJ,u:renderU,q:renderQ,p:renderP,t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
+ if("gkyone".includes(S.g))return renderParty();
  if(S.g=="s"){renderS(mine);return bot()}
  const grid=(p,parent)=>{const g=el("div","grid",null,null,parent);S.P[p].forEach((c,i)=>card(g,c.o?c.v:null,(c.o?zc(c.v):"back")+(c.x?" gone":""),mine&&p==me?()=>act("tapZ",i):null))};
  const others=el("div",!z?"":S.P.length>2?"others":"small");
