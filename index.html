@@ -97,6 +97,14 @@ main.c .board{gap:0}main.c .board button{font-size:2rem;line-height:1}.board .pw
 .acard{background:#fff;color:#111;border:0;border-radius:10px;padding:10px;min-height:96px;text-align:left;font-weight:800;font-size:.95rem;box-shadow:0 3px 6px #0008}
 .acard.won{outline:4px solid #f6c445}
 .acard{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.acard small{font-weight:500;font-size:.7rem;color:#555}
+.board .rr{background:#b3202e;color:#fff}.board .rb{background:#111;color:#fff}.board .rg{background:#12855a;color:#fff}
+.wheel{position:relative;width:min(280px,80vw);margin:8px auto}.wheel svg{display:block;width:100%}
+.wheel i{position:absolute;left:50%;top:-4px;margin-left:-11px;border:11px solid transparent;border-top:20px solid #f6c445}
+.late{animation:late .3s 4.5s both}@keyframes late{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.confetti{position:fixed;top:-14px;width:8px;height:14px;border-radius:2px;pointer-events:none;z-index:20}
+.c,.acard,.die,.board button,.act,.tile{transition:transform .12s}.c:active,.acard:active,.board button:active{transform:scale(.92)}
+@media(prefers-reduced-motion:no-preference){.menu .tile{animation:in .35s both}@keyframes in{from{opacity:0;translate:0 18px}}}
+.die.mini{margin:0 auto;border-radius:10px;font-size:2.6rem}
 </style></head><body><main id="app"></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -110,18 +118,19 @@ if(window.firebase&&firebaseConfig.apiKey!="HIER_EINTRAGEN"){firebase.initialize
 const dbReady=Promise.resolve();
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,cls,text,fn,parent=app){const e=document.createElement(tag);e.className=cls||"";if(text!=null)e.textContent=text;if(fn)e.onclick=fn;parent.append(e);return e}
-const names={z:"Punktetausch",f:"Farbenjagd",s:"Eins bis Zwölf",l:"Blitzablegen",m:"Mau-Mau",a:"Arschloch",d:"Durak",c:"Schach",g:"Lückentext",k:"Wer würde am ehesten",n:"Verbotene Wörter",y:"Bibelquiz",o:"Wer bin ich?",e:"Werwolf",p:"Poker",r:"Sechser raus",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={...{g:"<rect x='7' y='9' width='34' height='30' rx='4'/><path d='M13 19h22M13 30h6M29 30h6M22 32h4'/>",k:"<circle cx='24' cy='13' r='7'/><path d='M10 40q14-28 28 0M36 6l6 6M42 6l-6 6'/>",n:"<path d='M8 10h32v22H22l-10 8v-8H8zM18 15l12 12M30 15 18 27'/>",y:"<path d='M24 12q-8-6-18-3v28q10-3 18 3 8-6 18-3V9q-10-3-18 3zM24 12v28M15 17v10M11 20h8'/>",o:"<circle cx='24' cy='24' r='18'/><path d='M18 19q1-6 7-6t6 6q0 4-7 7v3M24 35v1'/>",e:"<path d='M8 8l10 9h12l10-9-2 19-14 15-14-15zM17 25l3 2M31 25l-3 2M22 35h4'/>"},...{"z": "<rect x='7' y='10' width='9' height='12' rx='2'/><rect x='7' y='27' width='9' height='12' rx='2'/><rect x='20' y='10' width='9' height='12' rx='2'/><rect x='20' y='27' width='9' height='12' rx='2'/><rect x='33' y='10' width='9' height='12' rx='2'/><rect x='33' y='27' width='9' height='12' rx='2'/>", "f": "<rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(-24 24 36)'/><rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(24 24 36)'/><circle cx='24' cy='20' r='5' fill='#3b8fe0'/>", "s": "<path d='M6 42h36M11 42V32h8v10M20 42V22h8v20M29 42V12h8v30'/>", "l": "<rect x='12' y='6' width='24' height='36' rx='4'/><path d='M27 11 18 26h7l-4 12 11-17h-7z' fill='#f6c445'/>", "m": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='30' text-anchor='middle' font-size='18' font-weight='800' fill='#f6c445' stroke='none'>7</text>", "a": "<path d='M8 38h32M8 33 6 13l11 9 7-13 7 13 11-9-2 20z'/>", "d": "<path d='M24 6 39 11v12c0 10-7 16-15 19-8-3-15-9-15-19V11zM16 32 32 16M16 16l16 16'/>", "p": "<circle cx='24' cy='24' r='18'/><circle cx='24' cy='24' r='10' stroke-dasharray='4 4'/><text x='24' y='29' text-anchor='middle' font-size='15' font-weight='800' fill='#f6c445' stroke='none'>♠︎</text>", "q": "<path d='M6 30q6-6 12 0t12 0 12 0M6 40q6-6 12 0t12 0 12 0'/><circle cx='30' cy='13' r='5'/><path d='M10 23l9-8 9 8'/>", "u": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='32' text-anchor='middle' font-size='22' font-weight='800' fill='#f6c445' stroke='none'>?</text>", "x": "<circle cx='24' cy='24' r='18'/><path d='M6 24h36M24 6c-12 10-12 26 0 36M24 6c12 10 12 26 0 36'/>", "b": "<path d='M6 31h36l-6 9H12zM15 31v-9h16v9M23 22V8l11 7H23'/>", "v": "<rect x='5' y='5' width='38' height='38' rx='6'/><circle cx='14' cy='34' r='4' fill='#f6c445'/><circle cx='21' cy='27' r='4' fill='#f6c445'/><circle cx='28' cy='20' r='4' fill='#f6c445'/><circle cx='35' cy='13' r='4' fill='#f6c445'/>", "w": "<rect x='9' y='9' width='30' height='30' rx='7'/><circle cx='17' cy='17' r='2.5' fill='#f6c445'/><circle cx='31' cy='17' r='2.5' fill='#f6c445'/><circle cx='24' cy='24' r='2.5' fill='#f6c445'/><circle cx='17' cy='31' r='2.5' fill='#f6c445'/><circle cx='31' cy='31' r='2.5' fill='#f6c445'/>", "t": "<path d='M18 6v36M30 6v36M6 18h36M6 30h36M8 8l6 6M14 8l-6 6'/><circle cx='24' cy='24' r='3'/>", "h": "<ellipse cx='24' cy='33' rx='15' ry='7'/><ellipse cx='24' cy='22' rx='15' ry='7'/><path d='M17 12l2 6h10l2-6-4 3-3-6-3 6z'/>", "j": "<path d='M7 7h34v34H7zM16 16h16v16H16zM24 7v9M24 32v9M7 24h9M32 24h9'/><circle cx='7' cy='7' r='4' fill='#f6c445'/><circle cx='24' cy='7' r='4' fill='#f6c445'/><circle cx='41' cy='7' r='4' fill='#f6c445'/>", "r": "<circle cx='17' cy='16' r='7'/><path d='M9 40q8-30 16 0z'/><path d='M31 22l10 6-10 6M41 28H29'/>", "c": "<path d='M12 42h26M15 36h20M17 36q1-10 6-14l-9 2-3-5 11-9V5l5 6q10 6 7 25z'/><circle cx='21' cy='17' r='1.5' fill='#f6c445'/>"}};
-const SUB={g:"Witzigste Karte gewinnt",k:"Alle stimmen ab",n:"Erklären ohne Tabuwörter",y:"Fragen rund um die Bibel",o:"Biblische Person erraten",e:"Geheime Rollen verteilen",c:"Matt setzen, 1 gegen 1",z:"Karten tauschen, wenig Punkte",f:"Farben und Zahlen ablegen",s:"Stapel von 1 bis 12 bauen",l:"Alle legen gleichzeitig ihren Stapel ab",m:"7 ziehen, 8 aussetzen",a:"Höher legen oder passen",d:"Angreifen und abwehren",p:"Chips, Bluffen, Pot",q:"31 Punkte sammeln",u:"Verdeckt legen und bluffen",x:"Wörter mit einem Buchstaben",b:"Flotte suchen auf dem Raster",v:"4 Steine in eine Reihe",t:"3 in einer Reihe",w:"5 Würfel, 3 Würfe",h:"Schräg ziehen und schlagen",j:"Drei in Reihe, Stein nehmen",r:"Würfeln, ins Ziel, Gegner rauswerfen"};
-const RULES={g:"Einer ist Jury. Die anderen legen die Antwort, die am besten in die Lücke passt. Die Jury wählt, der Gewinner bekommt einen Punkt.",
+const names={z:"Punktetausch",f:"Farbenjagd",s:"Eins bis Zwölf",l:"Blitzablegen",m:"Mau-Mau",a:"Arschloch",d:"Durak",i:"Skat",R:"Roulette",B:"Blackjack",c:"Schach",g:"Lückentext",k:"Wer würde am ehesten",n:"Verbotene Wörter",y:"Bibelquiz",o:"Wer bin ich?",e:"Werwolf",p:"Poker",r:"Sechser raus",h:"Dame",j:"Mühle",u:"Lügen",q:"Schwimmen",x:"Stadt Land Fluss",b:"Schiffe versenken",v:"Vier in einer Reihe",w:"Würfelpoker",t:"Tic-Tac-Toe"},ICON={...{B:"<rect x='6' y='12' width='20' height='28' rx='3' transform='rotate(-10 16 26)'/><rect x='22' y='10' width='20' height='28' rx='3' transform='rotate(10 32 24)'/><text x='32' y='29' text-anchor='middle' font-size='12' font-weight='800' fill='#f6c445' stroke='none'>21</text>",i:"<path d='M24 5c8 9 16 13 16 22a9 9 0 0 1-14 7l3 9H19l3-9a9 9 0 0 1-14-7c0-9 8-13 16-22z'/>",R:"<circle cx='24' cy='24' r='19'/><circle cx='24' cy='24' r='6'/><path d='M24 5v13M24 30v13M5 24h13M30 24h13'/>",g:"<rect x='7' y='9' width='34' height='30' rx='4'/><path d='M13 19h22M13 30h6M29 30h6M22 32h4'/>",k:"<circle cx='24' cy='13' r='7'/><path d='M10 40q14-28 28 0M36 6l6 6M42 6l-6 6'/>",n:"<path d='M8 10h32v22H22l-10 8v-8H8zM18 15l12 12M30 15 18 27'/>",y:"<path d='M24 12q-8-6-18-3v28q10-3 18 3 8-6 18-3V9q-10-3-18 3zM24 12v28M15 17v10M11 20h8'/>",o:"<circle cx='24' cy='24' r='18'/><path d='M18 19q1-6 7-6t6 6q0 4-7 7v3M24 35v1'/>",e:"<path d='M8 8l10 9h12l10-9-2 19-14 15-14-15zM17 25l3 2M31 25l-3 2M22 35h4'/>"},...{"z": "<rect x='7' y='10' width='9' height='12' rx='2'/><rect x='7' y='27' width='9' height='12' rx='2'/><rect x='20' y='10' width='9' height='12' rx='2'/><rect x='20' y='27' width='9' height='12' rx='2'/><rect x='33' y='10' width='9' height='12' rx='2'/><rect x='33' y='27' width='9' height='12' rx='2'/>", "f": "<rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(-24 24 36)'/><rect x='15' y='10' width='18' height='26' rx='3' transform='rotate(24 24 36)'/><circle cx='24' cy='20' r='5' fill='#3b8fe0'/>", "s": "<path d='M6 42h36M11 42V32h8v10M20 42V22h8v20M29 42V12h8v30'/>", "l": "<rect x='12' y='6' width='24' height='36' rx='4'/><path d='M27 11 18 26h7l-4 12 11-17h-7z' fill='#f6c445'/>", "m": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='30' text-anchor='middle' font-size='18' font-weight='800' fill='#f6c445' stroke='none'>7</text>", "a": "<path d='M8 38h32M8 33 6 13l11 9 7-13 7 13 11-9-2 20z'/>", "d": "<path d='M24 6 39 11v12c0 10-7 16-15 19-8-3-15-9-15-19V11zM16 32 32 16M16 16l16 16'/>", "p": "<circle cx='24' cy='24' r='18'/><circle cx='24' cy='24' r='10' stroke-dasharray='4 4'/><text x='24' y='29' text-anchor='middle' font-size='15' font-weight='800' fill='#f6c445' stroke='none'>♠︎</text>", "q": "<path d='M6 30q6-6 12 0t12 0 12 0M6 40q6-6 12 0t12 0 12 0'/><circle cx='30' cy='13' r='5'/><path d='M10 23l9-8 9 8'/>", "u": "<rect x='12' y='6' width='24' height='36' rx='4'/><text x='24' y='32' text-anchor='middle' font-size='22' font-weight='800' fill='#f6c445' stroke='none'>?</text>", "x": "<circle cx='24' cy='24' r='18'/><path d='M6 24h36M24 6c-12 10-12 26 0 36M24 6c12 10 12 26 0 36'/>", "b": "<path d='M6 31h36l-6 9H12zM15 31v-9h16v9M23 22V8l11 7H23'/>", "v": "<rect x='5' y='5' width='38' height='38' rx='6'/><circle cx='14' cy='34' r='4' fill='#f6c445'/><circle cx='21' cy='27' r='4' fill='#f6c445'/><circle cx='28' cy='20' r='4' fill='#f6c445'/><circle cx='35' cy='13' r='4' fill='#f6c445'/>", "w": "<rect x='9' y='9' width='30' height='30' rx='7'/><circle cx='17' cy='17' r='2.5' fill='#f6c445'/><circle cx='31' cy='17' r='2.5' fill='#f6c445'/><circle cx='24' cy='24' r='2.5' fill='#f6c445'/><circle cx='17' cy='31' r='2.5' fill='#f6c445'/><circle cx='31' cy='31' r='2.5' fill='#f6c445'/>", "t": "<path d='M18 6v36M30 6v36M6 18h36M6 30h36M8 8l6 6M14 8l-6 6'/><circle cx='24' cy='24' r='3'/>", "h": "<ellipse cx='24' cy='33' rx='15' ry='7'/><ellipse cx='24' cy='22' rx='15' ry='7'/><path d='M17 12l2 6h10l2-6-4 3-3-6-3 6z'/>", "j": "<path d='M7 7h34v34H7zM16 16h16v16H16zM24 7v9M24 32v9M7 24h9M32 24h9'/><circle cx='7' cy='7' r='4' fill='#f6c445'/><circle cx='24' cy='7' r='4' fill='#f6c445'/><circle cx='41' cy='7' r='4' fill='#f6c445'/>", "r": "<circle cx='17' cy='16' r='7'/><path d='M9 40q8-30 16 0z'/><path d='M31 22l10 6-10 6M41 28H29'/>", "c": "<path d='M12 42h26M15 36h20M17 36q1-10 6-14l-9 2-3-5 11-9V5l5 6q10 6 7 25z'/><circle cx='21' cy='17' r='1.5' fill='#f6c445'/>"}};
+const SUB={B:"17 und 4 gegen den Dealer",i:"Reizen und Stiche, zu dritt",R:"Setzen mit Spielchips",g:"Witzigste Karte gewinnt",k:"Alle stimmen ab",n:"Erklären ohne Tabuwörter",y:"Fragen rund um die Bibel",o:"Biblische Person erraten",e:"Geheime Rollen verteilen",c:"Matt setzen, 1 gegen 1",z:"Karten tauschen, wenig Punkte",f:"Farben und Zahlen ablegen",s:"Stapel von 1 bis 12 bauen",l:"Alle legen gleichzeitig ihren Stapel ab",m:"7 ziehen, 8 aussetzen",a:"Höher legen oder passen",d:"Angreifen und abwehren",p:"Chips, Bluffen, Pot",q:"31 Punkte sammeln",u:"Verdeckt legen und bluffen",x:"Wörter mit einem Buchstaben",b:"Flotte suchen auf dem Raster",v:"4 Steine in eine Reihe",t:"3 in einer Reihe",w:"5 Würfel, 3 Würfe",h:"Schräg ziehen und schlagen",j:"Drei in Reihe, Stein nehmen",r:"Würfeln, ins Ziel, Gegner rauswerfen"};
+const RULES={B:"Komm näher an 21 als der Dealer, ohne darüber zu gehen. Bilder zählen 10, Ass 1 oder 11. Karte nehmen, stehen bleiben oder verdoppeln (dann genau eine Karte). Der Dealer zieht bis 16 und bleibt ab 17. Blackjack zahlt 3:2. Ohne Teilen und Versicherung. Nur Spielchips.",i:"3 Spieler, 32 Karten. Reizen: der Reihe nach höher bieten oder passen. Der Alleinspieler nimmt den Skat oder spielt Hand. Farbspiel (♦9 ♥10 ♠11 ♣12), Grand (24) oder Null (23, Hand 35). Buben sind Trumpf, Farbe muss bedient werden. Gewonnen ab 61 Augen. Wert: Grundwert × (Spitzen + 1, plus Hand, Schneider, Schwarz). Verloren oder überreizt zählt doppelt minus. Ohne Ansagen und Ouvert.",
+R:"Europäisches Roulette, 0 bis 36, nur Spielchips. Zahl zahlt 35:1, Dutzend 2:1, Farbe, gerade/ungerade und Hälften 1:1. Bei 0 verlieren alle einfachen Chancen.",g:"Die Antworten sind Zitate aus der Lutherbibel (1545, moderne Rechtschreibung). Einer ist Jury. Die anderen legen die Antwort, die am besten in die Lücke passt. Die Jury wählt, der Gewinner bekommt einen Punkt.",
 k:"Alle stimmen heimlich ab, auf wen die Frage am ehesten zutrifft.",
 n:"Erkläre das Wort, ohne die verbotenen Wörter zu nennen. Die anderen raten laut. Jeder Treffer gibt 1 Punkt.",
 y:"Alle antworten am eigenen Handy. Richtig gibt 1 Punkt.",
 o:"Mit Raum: Du siehst die Personen der anderen, deine nicht. Stellt Ja-Nein-Fragen. Ohne Raum: Handy an die Stirn halten.",
-e:"Ab 4 Mitspielern plus Gastgeber als Erzähler. Jeder sieht nur seine Rolle, der Erzähler sieht alle und leitet Nacht und Tag.",c:"Zu zweit, Weiß beginnt. Es gelten die normalen Regeln mit Rochade und en passant. Ein Bauer auf der letzten Reihe wird automatisch zur Dame.",r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt ein Feld in alle Richtungen. Wer nicht mehr ziehen kann, verliert.",
+e:"Ab 4 Mitspielern plus Gastgeber als Erzähler. Jeder sieht nur seine Rolle, der Erzähler sieht alle und leitet Nacht und Tag.",c:"Zu zweit, Weiß beginnt. Es gelten die normalen Regeln mit Rochade und en passant. Ein Bauer auf der letzten Reihe wird automatisch zur Dame.",r:"Zu viert. Mit einer 6 kommt eine Figur raus, nach einer 6 würfelst du nochmal. Ist keine Figur unterwegs, hast du 3 Versuche. Wer auf eine fremde Figur zieht, wirft sie raus. Wer zuerst alle 4 im Ziel hat, gewinnt.",h:"Zu zweit. Steine ziehen schräg vorwärts und schlagen vorwärts, Schlagen ist Pflicht, auch mehrfach. Die Dame (👑) zieht und schlägt beliebig weit diagonal. Wer nicht mehr ziehen kann, verliert.",
 j:"Zu zweit. Erst je 9 Steine setzen, dann ziehen. Drei in einer Reihe sind eine Mühle, dann nimmst du einen Stein weg. Mit 3 Steinen darfst du springen. Wer unter 3 fällt oder nicht ziehen kann, verliert.",
 u:"Lege 1 bis 3 Karten verdeckt und sage den Wert an. Der Nächste legt denselben Wert nach oder ruft „Lüge!“. Wer falsch lag, nimmt den Stapel. Wer zuerst leer ist, gewinnt.",p:"Texas Hold’em mit Spielchips. Jeder hat 2 verdeckte Karten, in der Mitte kommen bis zu 5. Mitgehen, um 40 erhöhen, All-in oder aussteigen. Die beste 5-Karten-Hand gewinnt den Pot.",
 q:"Sammle bis 31 in einer Farbe (Ass 11, Bilder 10). Drei gleiche zählen 30,5, drei Asse 33. Tausche eine oder alle Karten, schiebe oder klopfe. Wer am wenigsten hat, verliert ein Leben. Bei 4 verlorenen ist Schluss.",x:"Alle schreiben gleichzeitig Wörter mit dem Buchstaben. Wer fertig ist, drückt Stopp. Allein gesagt 20, einzigartig 10, doppelt 5 Punkte. Ob ein Wort gilt, prüft ihr selbst.",
-b:"Zu zweit. Setze zuerst deine Schiffe (4, 3, 3, 2, 2 Felder) und tippe auf Spiel starten. Tippe aufs Meer des Gegners. Nach einem Treffer darfst du nochmal.",
+b:"Zu zweit. Schiffe dürfen sich nicht berühren. Setze zuerst deine Schiffe (4, 3, 3, 2, 2 Felder) und tippe auf Spiel starten. Tippe aufs Meer des Gegners. Nach einem Treffer darfst du nochmal.",
 v:"Zu zweit. Tippe eine Spalte an. Wer zuerst 4 in einer Reihe hat, gewinnt.",
 w:"Bis zu 3 Würfe. Tippe Würfel an, um sie zu halten. Dann wähle ein freies Feld. Ab 63 oben gibt es 35 Bonus.",
 t:"Zu zweit. 3 in einer Reihe gewinnt.",z:"Jeder hat 12 Karten, 2 werden aufgedeckt. Nimm die Ablagekarte oder zieh vom Stapel und tausche. Abgeworfene Ziehkarte: eine Karte aufdecken. 3 gleiche in einer Spalte verschwinden. Wenig Punkte sind gut. Wer die Runde beendet und nicht am niedrigsten ist, zählt doppelt. Ende ab 100.",
@@ -131,7 +140,7 @@ l:"Alle spielen gleichzeitig. In die Mitte: erst 1, dann in derselben Farbe aufw
 m:"Lege passend zu Farbe oder Wert, sonst zieh. 7: der Nächste zieht 2. 8: aussetzen. Bube: Farbe wünschen. Wer zuerst leer ist, gewinnt.",
 a:"Lege höhere Karten, gleich viele wie in der Mitte, oder passe. Gleiche Werte gehen beim Antippen mit. Der Letzte ist das Arschloch und tauscht in der nächsten Runde seine beste Karte mit der schlechtesten des Präsidenten.",
 d:"Jeder hat 6 Karten. Der Angreifer legt eine Karte, der Verteidiger schlägt sie höher in derselben Farbe oder mit Trumpf. Nachlegen darf der Angreifer nur Werte, die schon liegen. „Fertig“ beendet den Angriff, „Aufnehmen“ nimmt alles. Danach wird auf 6 nachgezogen. Wer als Letzter Karten hat, ist der Durak."};
-let cat=null;const CATS_M=[["k","Kartenspiele","♥︎ ♠︎","tm","zfslmadpqu"],["b","Brettspiele","⛂ ⛀","tb","crhjbvt"],["y","Partyspiele","A B C","tf","xwgkyone"]];
+let cat=null;const CATS_M=[["k","Kartenspiele","♥︎ ♠︎","tm","mduaflsz"],["b","Brettspiele","⛂ ⛀","tb","chjrbvt"],["y","Partyspiele","A B C","tf","gknyoexw"],["c","Casino","♦︎ 7","tc","pBR"]];
 function menu(msg){
 clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)stop2();stop2=null;clearInterval(poll);poll=null;sent=[];seen={};S=null;room=null;app.innerHTML="";
  const lg=el("img","logo");lg.src="icon-512.png?v=17";lg.alt="";el("h1","","Kartentisch");
@@ -139,7 +148,7 @@ clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)
  const t=el("div","tiles");
  if(!cat)for(const [k,n,ic,c,games] of CATS_M){const b=el("button","tile "+c,n,()=>{cat=k;menu()},t);el("span","ic",ic,null,b)}
  else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic","",null,b).innerHTML=`<svg viewBox="0 0 48 48">${ICON[g]}</svg>`;const u=el("small","",SUB[g]);b.prepend?.(u)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
- el("p","",msg||"Wähle ein Spiel. (Version 23)");
+ el("p","",msg||"Wähle ein Spiel. (Version 32)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
@@ -190,12 +199,16 @@ function save(){S.n++;if(mode=="net"){const data={s:JSON.stringify(S)},d=room;qu
 function deal(g,total,N){
  if("tvbhjc".includes(g)){N=2;total=total.slice(0,2)}
  if(g=="r"){N=4;total=[0,1,2,3].map(i=>total[i]||0)}
- if("gkyone".includes(g)){N=mode=="net"?("gky".includes(g)?Math.max(4,S.ids.length):S.ids.length):("gky".includes(g)?4:1);total=Array.from({length:N},(_,i)=>total[i]||0)}
+ if("gkyoneR".includes(g)){N=mode=="net"?("gky".includes(g)?Math.max(4,S.ids.length):S.ids.length):("gky".includes(g)?4:1);total=Array.from({length:N},(_,i)=>total[i]||0)}
  if(g=="x"){N=mode=="net"?Math.max(4,S.ids.length):4;total=Array.from({length:N},(_,i)=>total[i]||0)}
  const d=[],S2={g,total,turn:0,n:S&&mode=="net"?S.n+1:0,over:false,ids:S&&S.ids,names:S&&S.names,bots:S&&S.g==g&&S.bots||shuffle([...BOTS]).slice(0,10),key:S&&S.key,code:S&&S.code},all=f=>Array.from({length:N},f);
  if(g=="r"){S2.P=all(()=>[-1,-1,-1,-1]);Object.assign(S2,{die:0,rolled:false,tries:0,win:null})}
  else if(g=="c"){S2.P=[0,1];Object.assign(S2,{castle:"KQkq",ep:null,quiet:0,win:null});S2.b=[..."rnbqkbnr"+"p".repeat(8)].concat(Array(32).fill(""),[..."P".repeat(8)+"RNBQKBNR"])}
- else if("gkyone".includes(g)){S2.P=all(()=>0);Object.assign(S2,partyDeal(g,N,S2.bots));S2.total=total}
+ else if("gkyoneR".includes(g)){S2.P=all(()=>0);Object.assign(S2,partyDeal(g,N,S2.bots));S2.total=total}
+ else if(g=="i"){N=3;S2.total=total=[0,1,2].map(q=>total[q]||0);for(const c of "♦♥♠♣")for(let v=7;v<=14;v++)d.push({c,v});shuffle(d);
+  const dl=S&&S.g=="i"?(S.dealer+1)%3:2;S2.P=[0,1,2].map(()=>sortS(d.splice(0,10)));Object.assign(S2,{dealer:dl,skat:d.splice(0,2),ph:"bid",bid:-1,holder:null,passed:[false,false,false],turn:(dl+2)%3,decl:null,game:null,hand:true,trick:[],last:null,pts:[0,0,0],tricks:[0,0,0],info:""})}
+ else if(g=="B"){N=mode=="net"?S.ids.length:1;S2.total=total=Array.from({length:N},(_,i)=>total[i]>0?total[i]:1000);for(let k=0;k<4;k++)for(const c of "♠♥♦♣")for(let v=2;v<=14;v++)d.push({c,v});shuffle(d);
+  S2.P=Array.from({length:N},()=>[]);Object.assign(S2,{ph:"bet",bet:Array(N).fill(0),dealerH:[],gain:[]})}
  else if(g=="h"){S2.P=[0,1];const b=Array(64).fill(0);for(let i=0;i<64;i++)if((i%8+(i>>3))%2){if(i<24)b[i]=2;if(i>=40)b[i]=1}Object.assign(S2,{b,chain:null,quiet:0,win:null})}
  else if(g=="j"){S2.P=[0,1];Object.assign(S2,{b:Array(24).fill(0),hand:[9,9],take:false,quiet:0,win:null})}
  else if(g=="u"){for(let k=0;k<(N>6?2:1);k++)for(const c of "♠♥♦♣")for(let v=7;v<=14;v++)d.push({c,v});shuffle(d);
@@ -331,7 +344,7 @@ function flip(p){const P=S.P[p];if(!P.deck.length){P.deck=P.open.reverse();P.ope
 const cardAt=(p,k,i)=>{const P=S.P[p],c=k=="stock"?P.stock.at(-1):k=="row"?P.row[i]:P.open.at(-1);return c?c.c+c.v:""};
 function applyL(p,k,i,id){if(S.over)return;if(k=="flip"){flip(p);save()}else if(cardAt(p,k,i)==id)playL(p,k,i)}
 let bl=0;
-function botL(){if(!S||S.over)return;const b=S.P.map((_,q)=>q).filter(isBot),q=b[bl++%b.length];if(playL(q,"stock",0)||[0,1,2].some(i=>playL(q,"row",i))||playL(q,"open",0))return;flip(q);save()}
+function botL(){if(!S||S.g!="l"||S.over)return;const b=S.P.map((_,q)=>q).filter(isBot),q=b[bl++%b.length];if(playL(q,"stock",0)||[0,1,2].some(i=>playL(q,"row",i))||playL(q,"open",0))return;flip(q);save()}
 // Arschloch
 const al=v=>["B","D","K","A"][v-11]||String(v);
 function adv(p){let q=p;do q=nx(q);while(q!=S.table.by&&(!S.P[q].length||S.passed.includes(q)));if(q==S.table.by){S.table=null;S.passed=[];while(!S.P[q].length)q=nx(q)}S.turn=q}
@@ -387,7 +400,8 @@ function botG(){const free=[...new Set(S.b.map((_,i)=>spotG(i)).filter(j=>j>=0))
 function renderG(mine){el("p","",S.over?result():mine?"Du bist dran "+(me?"🟡":"🔴"):nm(S.turn)+" ist dran …");again();
  grid(S.w,S.b.map((v,i)=>[v?(S.g=="t"?["❌","⭕"][v-1]:["🔴","🟡"][v-1]):"",mine?()=>act("playG",i):null]))}
 // Schiffe versenken
-function fleet(){const f=Array(64).fill(0);[4,3,3,2,2].forEach((len,n)=>{for(;;){const h=Math.random()<.5,x=Math.random()*(h?9-len:8)|0,y=Math.random()*(h?8:9-len)|0,c=Array.from({length:len},(_,i)=>(y+(h?0:i))*8+x+(h?i:0));if(c.every(j=>!f[j])){c.forEach(j=>f[j]=n+1);break}}});return f}
+const clear=(f,j)=>[-1,0,1].every(dy=>[-1,0,1].every(dx=>{const x=j%8+dx,y=(j>>3)+dy;return x<0||x>7||y<0||y>7||!f[y*8+x]}));
+function fleet(){const f=Array(64).fill(0);[4,3,3,2,2].forEach((len,n)=>{for(let t=0;t<300;t++){const h=Math.random()<.5,x=Math.random()*(h?9-len:8)|0,y=Math.random()*(h?8:9-len)|0,c=Array.from({length:len},(_,i)=>(y+(h?0:i))*8+x+(h?i:0));if(c.every(j=>clear(f,j))){c.forEach(j=>f[j]=n+1);break}}});return new Set(f.filter(Boolean)).size<5?fleet():f}
 const SIZES=[4,3,3,2,2],sunk=(fleetOf,shooter,k)=>fleetOf.ships.every((v,j)=>v!=k||shooter.shot[j]);
 function shoot(i){const p=S.turn,E=S.P[1-p],A=S.P[p];if(S.ph=="place"||A.shot[i]||S.over)return;A.shot[i]=E.ships[i]?2:1;const k=E.ships[i];S.msg=k&&sunk(E,A,k)?{by:p,len:SIZES[k-1]}:null;if(E.ships.every((v,j)=>!v||A.shot[j]))end(p);else if(!E.ships[i])S.turn=1-p;save()}
 function botShoot(){const s=S.P[S.turn].shot,free=shuffle(s.map((v,i)=>v?-1:i).filter(i=>i>=0));shoot(free.find(i=>[i-8,i+8,i%8?i-1:-1,i%8<7?i+1:-1].some(j=>s[j]==2))??free[0])}
@@ -399,7 +413,7 @@ function renderPlace(){if(setRound!=S.round){setF=Array(64).fill(0);setRound=S.r
  el("p","",n<5?`Tippe das erste Feld für das Schiff mit ${sizes[n]} Feldern.`:"Alle Schiffe stehen.");
  el("button","act",across?"Richtung: quer ➡️":"Richtung: hoch ⬇️",()=>{across=!across;render()});
  grid(8,setF.map((v,i)=>[v?"🚢":"",()=>{if(n>4)return;const c=Array.from({length:sizes[n]},(_,k)=>i+k*(across?1:8));
-  if(c.every(j=>j<64&&!setF[j]&&(!across||(j/8|0)==(i/8|0)))){c.forEach(j=>setF[j]=n+1);render()}},"sea"]));
+  if(c.every(j=>j<64&&clear(setF,j)&&(!across||(j/8|0)==(i/8|0)))){c.forEach(j=>setF[j]=n+1);render()}},"sea"]));
  el("button","act","Zufällig",()=>{setF=fleet();render()});el("button","act","Neu",()=>{setF=Array(64).fill(0);render()});
  if(n==5)el("button","act","Spiel starten",()=>{const v=JSON.stringify(setF);if(mode=="bot"||me==0)ready(me,v);else{sentRound=S.round;send({f:"ready",a:[v],n:S.round});render()}})}
 function renderB(mine){if(S.ph=="place")return renderPlace();const A=S.P[me],E=S.P[1-me];el("p","",S.over?result():mine?"Schieß! 🎯":nm(S.turn)+" schießt …");again();
@@ -504,7 +518,8 @@ function renderP(mine){const cards=c=>{const r=el("div","row");c.forEach(x=>face
  if(mine){const need=S.bet-S.rb[me];el("button","act",need?`Mitgehen (${Math.min(need,S.total[me])})`:"Schieben",()=>act("pk","call"));if(S.total[me]>need){el("button","act","Erhöhen +40",()=>act("pk","raise"));el("button","act","All-in",()=>act("pk","all"))}if(need)el("button","act","Aussteigen",()=>act("pk","fold"))}}
 // Dame
 const own=v=>v?(v-1)%2:-1;
-function dMoves(p,only){const all=[];S.b.forEach((v,f)=>{if(own(v)!=p||only!=null&&f!=only)return;for(const dy of v>2?[-1,1]:[p?1:-1])for(const dx of[-1,1]){const x=f%8+dx,y=(f>>3)+dy,t=y*8+x;if(x<0||x>7||y<0||y>7)continue;
+function dMoves(p,only){const all=[];S.b.forEach((v,f)=>{if(own(v)!=p||only!=null&&f!=only)return;if(v>2){for(const dy of[-1,1])for(const dx of[-1,1]){let t=step(f,dx,dy),c=null;while(t>=0){if(S.b[t]){if(c!=null||own(S.b[t])==p)break;c=t}else all.push(c==null?{f,t}:{f,t,c});t=step(t,dx,dy)}}return}
+ for(const dy of[p?1:-1])for(const dx of[-1,1]){const x=f%8+dx,y=(f>>3)+dy,t=y*8+x;if(x<0||x>7||y<0||y>7)continue;
  if(!S.b[t])all.push({f,t});else if(own(S.b[t])!=p){const X=x+dx,Y=y+dy;if(X>=0&&X<8&&Y>=0&&Y<8&&!S.b[Y*8+X])all.push({f,t:Y*8+X,c:t})}}});
  const cap=all.filter(m=>m.c!=null);return cap.length||only!=null?cap:all}
 function dMove(f,t){const p=S.turn,m=dMoves(p,S.chain).find(m=>m.f==f&&m.t==t);if(!m||S.over)return;const v=S.b[f];S.b[f]=0;S.b[t]=v<3&&(t>>3)==(p?7:0)?v+2:v;sel=null;S.quiet=v>2&&m.c==null?S.quiet+1:0;
@@ -558,7 +573,7 @@ const absR=(p,x)=>(p*10+x)%40;
 const rTarget=(p,i)=>{const x=S.P[p][i],t=x<0?(S.die==6?0:null):x+S.die;return t==null||t>43||S.P[p].includes(t)?null:t};
 const rMoves=p=>[0,1,2,3].filter(i=>rTarget(p,i)!=null);
 function rNext(){S.rolled=false;S.tries=0;S.turn=nx(S.turn)}
-function rRoll(){const p=S.turn;if(S.over||S.rolled)return;S.die=1+(Math.random()*6|0);S.rolled=true;
+function rRoll(){const p=S.turn;if(S.over||S.rolled)return;S.die=1+(Math.random()*6|0);S.seq=(S.seq||0)+1;S.rolled=true;
  if(!rMoves(p).length){if(S.die==6)S.rolled=false;else if(S.P[p].every(x=>x<0||x>39)&&S.tries<2){S.tries++;S.rolled=false}else rNext()}save()}
 function rMove(i){const p=S.turn;if(S.over||!S.rolled)return;const t=rTarget(p,i);if(t==null)return;S.P[p][i]=t;
  if(t<40)S.P.forEach((a,q)=>{if(q!=p)a.forEach((x,k)=>{if(x>=0&&x<40&&absR(q,x)==absR(p,t))a[k]=-1})});
@@ -568,6 +583,7 @@ function botR(){if(!S.rolled)return rRoll();const p=S.turn,score=i=>{const t=rTa
 function ringXY(n){return n<10?[n,0]:n<20?[10,n-10]:n<30?[30-n,10]:[0,40-n]}
 const laneXY=(p,k)=>{const d=k+1;return[[d,d],[10-d,d],[10-d,10-d],[d,10-d]][p]};
 function renderR(mine){el("p","",S.over?result():(mine?"Du bist dran "+DOT[me]:nm(S.turn)+" ist dran "+DOT[S.turn])+(S.die?` · Würfel: ${S.die}`:""));again();
+ if(S.die)el("div","die mini",["⚀","⚁","⚂","⚃","⚄","⚅"][S.die-1]);
  if(mine&&!S.rolled)el("button","act","Würfeln 🎲",()=>act("rRoll"));else if(mine)el("p","","Tippe auf die Figur, die ziehen soll.");
  const cells=Array.from({length:121},()=>["",null,"void"]),at=([x,y])=>cells[y*11+x];
  for(let n=0;n<40;n++){const c=at(ringXY(n));c[2]="pt"+(n%10?"":" s"+n/10)}
@@ -601,7 +617,7 @@ function renderC(mine){el("p","",S.over?result():(mine?"Du bist dran ("+(me?"Sch
   return[x?{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}[x.toLowerCase()]+"\uFE0E":"",to?()=>act("cMove",sel,i):from?()=>{sel=i;render()}:null,((i%8+(i>>3))%2?"dk":"lt")+(x?side(x)?" pb":" pw":"")+(to||sel===i&&from?" mark":"")]}))}
 // Partyspiele
 const BLANKS=["Beim Gemeindefest gab es plötzlich nur noch ___.|Apostelgeschichte 2,46", "Noah hat heimlich auch ___ mit in die Arche genommen.|1. Mose 7,8", "Eutychus schlief bei der Predigt ein und träumte von ___.|Apostelgeschichte 20,9", "Lobet ihn mit Pauken, Harfen und ___!|Psalm 150,4", "Die Mauern von Jericho fielen wegen ___.|Josua 6,20", "Die Frau suchte die ganze Wohnung ab und fand nur ___.|Lukas 15,8", "Jona fand im Bauch des Fisches ___.|Jona 2,1", "Die Israeliten murrten in der Wüste, weil es schon wieder ___ gab.|2. Mose 16,3", "Zachäus stieg auf den Baum, um endlich ___ zu sehen.|Lukas 19,4", "David zog gegen Goliath mit fünf Steinen und ___.|1. Samuel 17,40", "Ein Junge hatte fünf Brote, zwei Fische und ___ dabei.|Johannes 6,9", "Auf der Hochzeit zu Kana ging leider ___ aus.|Johannes 2,3", "Adam sagte: Ich war es nicht, es war ___!|1. Mose 3,12", "In Babel verstand plötzlich niemand mehr ___.|1. Mose 11,7", "Bileams Esel blieb stehen wegen ___.|4. Mose 22,27", "Die Weisen brachten Gold, Weihrauch und ___.|Matthäus 2,11", "Petrus ging auf dem Wasser, bis er ___ sah.|Matthäus 14,30", "Die Raben brachten Elia jeden Morgen ___.|1. Könige 17,6", "Simsons wahres Geheimnis war ___.|Richter 16,17", "Der verlorene Sohn gab sein ganzes Erbe für ___ aus.|Lukas 15,13", "Der Samariter hatte zum Glück ___ dabei.|Lukas 10,34", "Fünf Jungfrauen hatten Öl, die anderen nur ___.|Matthäus 25,3", "Josefs bunter Rock roch verdächtig nach ___.|1. Mose 37,31", "Im Hauskreis sorgt immer ___ für Stimmung.|Matthäus 18,20", "Mein Gebetsanliegen diese Woche: ___.|Philipper 4,6"];
-const ANSWERS=["Noahs Stechmücken-Pärchen|1. Mose 7,8", "Bileams sprechender Esel|4. Mose 22,28", "der Fischgeruch an Jona|Jona 2,11", "40 Jahre ohne Navi|4. Mose 14,33", "Manna von gestern mit Würmern|2. Mose 16,20", "Wachteln, bis sie zur Nase rauskommen|4. Mose 11,20", "Esaus teures Linsengericht|1. Mose 25,34", "Simsons neue Kurzhaarfrisur|Richter 16,19", "Goliaths Schuhgröße|1. Samuel 17,4", "Sauls viel zu große Rüstung|1. Samuel 17,38", "Absaloms Haare im Baum|2. Samuel 18,9", "König Eglons Übergewicht|Richter 3,17", "Davids wilder Tanz|2. Samuel 6,14", "Zachäus auf Zehenspitzen|Lukas 19,4", "Petrus’ Schwimmstunde|Matthäus 14,30", "ein Loch im Dach vom Nachbarn|Markus 2,4", "600 Liter Wein als Nachschub|Johannes 2,6", "zwölf Körbe Reste|Johannes 6,13", "eine Münze im Fischmaul|Matthäus 17,27", "ein Kamel vor dem Nadelöhr|Markus 10,25", "der Balken im eigenen Auge|Matthäus 7,3", "ein verschlucktes Kamel|Matthäus 23,24", "Salz, das nicht mehr salzt|Matthäus 5,13", "Lots Frau als Salzstreuer|1. Mose 19,26", "Adams fehlende Rippe|1. Mose 2,21", "Feigenblätter als Sommermode|1. Mose 3,7", "Methusalems 969 Geburtstagskerzen|1. Mose 5,27", "ein Turmbau ohne Baugenehmigung|1. Mose 11,4", "Jakobs Kopfkissen aus Stein|1. Mose 28,11", "Josefs bunter Rock|1. Mose 37,3", "sieben magere Kühe mit Hunger|1. Mose 41,3", "Frösche im Backofen|2. Mose 7,28", "ein brennender Busch, der redet|2. Mose 3,4", "Moses müde Arme|2. Mose 17,12", "das goldene Kalb|2. Mose 32,4", "die Posaunen von Jericho|Josua 6,20", "eine Sonne, die Überstunden macht|Josua 10,13", "Gideons klatschnasse Wolle|Richter 6,38", "300 Männer mit Töpfen und Fackeln|Richter 7,16", "Honig aus dem Löwen|Richter 14,8", "Raben als Lieferdienst|1. Könige 17,6", "ein Ölkrug, der nie leer wird|1. Könige 17,16", "ein schwimmendes Beil|2. Könige 6,6", "siebenmal Untertauchen im Jordan|2. Könige 5,14", "ein Schatten im Rückwärtsgang|2. Könige 20,11", "ein König, der Gras frisst|Daniel 4,30", "Gekritzel an der Wand|Daniel 5,5", "Löwen mit Maulsperre|Daniel 6,23", "Daniels Gemüsediät|Daniel 1,12", "klappernde Knochen|Hesekiel 37,7", "Jonas vertrockneter Sonnenschirm|Jona 4,7", "Heuschrecken mit Honig|Matthäus 3,4", "ein Hahn ohne Taktgefühl|Matthäus 26,74", "ein Nickerchen mitten im Sturm|Markus 4,38", "die fiebrige Schwiegermutter|Matthäus 8,14", "Marta allein beim Abwasch|Lukas 10,40", "das gemästete Kalb|Lukas 15,23", "ein vergrabenes Talent|Matthäus 25,25", "ein winziges Senfkorn|Matthäus 13,31", "Thomas, der Beweise will|Johannes 20,25", "der Wettlauf zum leeren Grab|Johannes 20,4", "Petrus, ausgesperrt vor der Tür|Apostelgeschichte 12,14", "eine Schlange an Paulus’ Hand|Apostelgeschichte 28,3", "Paulus im Wäschekorb|Apostelgeschichte 9,25", "ein heiliger Kuss zur Begrüßung|Römer 16,16", "der vergessene Mantel von Paulus|2. Timotheus 4,13", "Eutychus’ Fenstersturz|Apostelgeschichte 20,9", "die verlorene Münze unterm Sofa|Lukas 15,8", "Noahs betrunkener Feierabend|1. Mose 9,21", "Sara, die heimlich lacht|1. Mose 18,12", "ein Stab, der zur Schlange wird|2. Mose 7,10"];
+const ANSWERS=["von allem Gewürm auf Erden|1. Mose 7,8", "Da tat der HERR der Eselin den Mund auf|4. Mose 22,28", "speiete Jona aus ans Land|Jona 2,11", "in der Wüste vierzig Jahre|4. Mose 14,33", "da wuchsen Würmer drinnen|2. Mose 16,20", "bis dass es euch zur Nase ausgehe|4. Mose 11,20", "Da gab ihm Jakob Brot und das Linsengericht|1. Mose 25,34", "die sieben Locken seines Hauptes|Richter 16,19", "sechs Ellen und eine Hand breit hoch|1. Samuel 17,4", "und legte ihm einen Panzer an|1. Samuel 17,38", "behing sein Haupt an der Eiche|2. Samuel 18,9", "Eglon aber war ein sehr fetter Mann.|Richter 3,17", "David tanzte mit aller Macht vor dem HERRN her|2. Samuel 6,14", "stieg auf einen Maulbeerbaum|Lukas 19,4", "hub an zu sinken, schrie und sprach: Herr, hilf mir!|Matthäus 14,30", "deckten sie das Dach auf|Markus 2,4", "sechs steinerne Wasserkrüge|Johannes 2,6", "zwölf Körbe mit Brocken|Johannes 6,13", "den ersten Fisch, der herauffähret, den nimm|Matthäus 17,27", "dass ein Kamel durch ein Nadelöhr gehe|Markus 10,25", "des Balkens in deinem Auge|Matthäus 7,3", "die ihr Mücken seihet und Kamele verschlucket!|Matthäus 23,24", "Wo nun das Salz dumm wird, womit soll man salzen?|Matthäus 5,13", "Und sein Weib sah hinter sich und ward zur Salzsäule.|1. Mose 19,26", "nahm seiner Rippen eine|1. Mose 2,21", "flochten Feigenblätter zusammen|1. Mose 3,7", "neunhundertneunundsechzig Jahre|1. Mose 5,27", "lasst uns eine Stadt und Turm bauen|1. Mose 11,4", "nahm einen Stein des Orts und legte ihn zu seinen Häupten|1. Mose 28,11", "und machte ihm einen bunten Rock.|1. Mose 37,3", "die waren hässlich und mager|1. Mose 41,3", "in deine Backöfen und in deine Teige|2. Mose 7,28", "rief ihm Gott aus dem Busch und sprach: Mose, Mose!|2. Mose 3,4", "Aber die Hände Moses waren schwer|2. Mose 17,12", "ein gegossen Kalb|2. Mose 32,4", "Und die Mauern fielen um|Josua 6,20", "Also stund die Sonne mitten am Himmel|Josua 10,13", "und füllete eine Schale voll des Wassers|Richter 6,38", "ledige Krüge und Fackeln drinnen|Richter 7,16", "ein Bienenschwarm in dem Aas des Löwen und Honig|Richter 14,8", "die Raben brachten ihm Brot und Fleisch|1. Könige 17,6", "dem Ölkrug mangelte nichts|1. Könige 17,16", "Da schwamm das Eisen.|2. Könige 6,6", "taufte sich im Jordan siebenmal|2. Könige 5,14", "der Schatten ging hinter sich zurück zehn Stufen|2. Könige 20,11", "und er aß Gras wie Ochsen|Daniel 4,30", "die schrieben auf die getünchte Wand|Daniel 5,5", "der den Löwen den Rachen zugehalten hat|Daniel 6,23", "lass uns geben Gemüse zu essen und Wasser zu trinken|Daniel 1,12", "da rauschte es, als ich weissagte|Hesekiel 37,7", "der stach den Kürbis, dass er verdorrete|Jona 4,7", "seine Speise aber war Heuschrecken und wilder Honig|Matthäus 3,4", "Und alsbald krähete der Hahn.|Matthäus 26,74", "hinten auf dem Schiff und schlief auf einem Kissen|Markus 4,38", "dass seine Schwieger lag und hatte das Fieber|Matthäus 8,14", "dass mich meine Schwester lässet alleine dienen?|Lukas 10,40", "bringet ein gemästet Kalb her|Lukas 15,23", "verbarg deinen Zentner in die Erde|Matthäus 25,25", "gleich einem Senfkorn|Matthäus 13,31", "will ich’s nicht glauben|Johannes 20,25", "der andere Jünger lief zuvor, schneller denn Petrus|Johannes 20,4", "tat sie das Tor nicht auf vor Freuden|Apostelgeschichte 12,14", "kam eine Otter von der Hitze und fuhr Paulus an seine Hand|Apostelgeschichte 28,3", "ließen ihn in einem Korbe hinab|Apostelgeschichte 9,25", "Grüßet euch untereinander mit dem heiligen Kuss.|Römer 16,16", "Den Mantel, den ich zu Troas ließ, bringe mit|2. Timotheus 4,13", "und sank in einen tiefen Schlaf, dieweil Paulus so lange redete|Apostelgeschichte 20,9", "und kehre das Haus und suche mit Fleiß|Lukas 15,8", "ward er trunken und lag in der Hütte aufgedeckt|1. Mose 9,21", "Darum lachte sie bei sich selbst|1. Mose 18,12", "und er ward zur Schlange|2. Mose 7,10"];
 const WOULD=["… im Gottesdienst einschlafen?","… den letzten Kuchen nehmen?","… zu spät kommen?","… ein Lied falsch mitsingen?","… spontan auf die Bühne gehen?","… sich im Wald verlaufen?","… beim Spielen schummeln?","… ein Tier mit nach Hause bringen?","… den Geburtstag von jemandem vergessen?","… beim Film weinen?","… Millionär werden?","… das Handy im Kühlschrank liegen lassen?"];
 const TABOO=["Arche|Noah,Schiff,Tiere,Wasser","Krippe|Jesus,Stall,Weihnachten,Stroh","Goliath|David,Riese,Stein,groß","Kaffee|trinken,Bohne,heiß,Tasse","Hochzeit|heiraten,Braut,Ring,Kirche","Löwe|Tier,Mähne,brüllen,Daniel","Geburtstag|Kuchen,Jahr,Geschenk,Kerzen","Urlaub|Reise,Strand,frei,Koffer","Regenbogen|Farben,Regen,Sonne,Himmel","Kühlschrank|kalt,Essen,Küche,Milch","Apostel|Jünger,zwölf,Jesus,Paulus","Feuerwehr|löschen,Brand,rot,Wasser"];
 const QUIZ=["Wer baute die Arche?|Noah|Mose|Abraham","Wie viele Jünger berief Jesus als Apostel?|12|7|40","Wer besiegte Goliath?|David|Saul|Simson","In welcher Stadt wurde Jesus geboren?|Bethlehem|Nazareth|Jerusalem","Wer wurde von einem großen Fisch verschluckt?|Jona|Petrus|Elia","Was ist das erste Buch der Bibel?|1. Mose|Psalmen|Matthäus","Wer führte Israel aus Ägypten?|Mose|Josef|Josua","Wer verleugnete Jesus dreimal?|Petrus|Judas|Thomas","Wie viele Tage regnete es bei der Sintflut?|40|7|100","Wer saß in der Löwengrube?|Daniel|Joseph|Jeremia","Was war Matthäus von Beruf?|Zöllner|Fischer|Zimmermann","Wer war für seine Weisheit bekannt?|Salomo|Herodes|Lot"];
@@ -619,13 +635,14 @@ function partyDeal(g,N,bots){const o={round:Date.now()+Math.random(),ph:"a",pick
 function pa(p,v){if(S.over)return;
  if(S.g=="g"){if(S.ph=="a"&&p!=S.judge&&S.pick[p]==null)S.pick[p]=v;else if(S.ph=="b"&&p==S.judge){S.win=+v;S.total[S.win]++;S.over=true}}
  else if((S.g=="k"||S.g=="y")&&S.pick[p]==null)S.pick[p]=v;
+ else if(S.g=="R"&&S.pick[p]==null){S.pick[p]=v}
  else if(S.g=="n"&&p==S.turnP){if(v=="ok")S.total[p]++;S.over=true}
  partyCheck();save()}
-function partyCheck(){if(S.over)return;if(S.g=="g"&&S.ph=="a"&&S.order.every(q=>S.pick[q]!=null)){S.ph="b";if(isBot(S.judge)){S.win=rnd(S.order);S.total[S.win]++;S.over=true}}
+function partyCheck(){if(S.g=="R"){if(!S.over&&S.pick.every(x=>x!=null))spin();return}if(S.over)return;if(S.g=="g"&&S.ph=="a"&&S.order.every(q=>S.pick[q]!=null)){S.ph="b";if(isBot(S.judge)){S.win=rnd(S.order);S.total[S.win]++;S.over=true}}
  if((S.g=="k"||S.g=="y")&&S.pick.every(x=>x!=null)){S.over=true;if(S.g=="y")S.pick.forEach((x,q)=>{if(x==S.right)S.total[q]++})}}
 let sentKey="";
 function psend(v){if(mode=="bot"||me==0)pa(me,v);else{sentKey=S.round+S.ph;send({f:"pa",a:[v],n:S.round});render()}}
-function renderParty(){const g=S.g,btn=(t,v)=>el("button","cat",t,()=>psend(v)),sent=sentKey==S.round+S.ph,score=()=>el("p","",S.total.map((v,q)=>`${nm(q)}: ${v}`).join(" · "));
+function renderParty(){if(S.g=="R")return renderRou();const g=S.g,btn=(t,v)=>el("button","cat",t,()=>psend(v)),sent=sentKey==S.round+S.ph,score=()=>el("p","",S.total.map((v,q)=>`${nm(q)}: ${v}`).join(" · "));
  if(g=="g"){const[q,ref]=S.q.split("|"),qc=el("div","qcard",q);el("small","",ref,null,qc);
   el("p","",`Jury: ${nm(S.judge)} · Stapel: ${S.pile.length}`);
   const white=(t,fn,cls,parent,who)=>{const[x,r]=t.split("|"),b=el("button","acard"+(cls||""),x,fn,parent);el("small","",who?r+" · "+who:r,null,b);return b},table=el("div","cards");
@@ -644,6 +661,92 @@ function renderParty(){const g=S.g,btn=(t,v)=>el("button","cat",t,()=>psend(v)),
   else if(me==0){el("p","","Du bist der Erzähler. 1. Nacht: Werwölfe wählen ein Opfer. 2. Die Seherin prüft eine Person. 3. Tag: Alle beraten und stimmen ab.");S.roles.slice(1).forEach((r,i)=>el("p","",`${nm(i+1)}: ${r}`));el("button","act","Rollen neu verteilen",()=>{S=deal("e",S.total,S.P.length);save()})}
   else{el("p","","Deine geheime Rolle:");el("h1","",S.roles[me])}}
  again()}
+// Roulette
+const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+const BETS={rot:["Rot",1,n=>REDS.includes(n)],schwarz:["Schwarz",1,n=>n&&!REDS.includes(n)],g:["Gerade",1,n=>n&&n%2==0],u:["Ungerade",1,n=>n%2==1],l:["1–18",1,n=>n>0&&n<19],h:["19–36",1,n=>n>18],d1:["1.–12",2,n=>n>0&&n<13],d2:["13–24",2,n=>n>12&&n<25],d3:["25–36",2,n=>n>24]};
+let rbet={},rkey="",chip=10;
+function spin(){const n=Math.random()*37|0;S.num=n;S.gain=S.P.map((_,p)=>{let g=0;for(const[k,a]of Object.entries(JSON.parse(S.pick[p]||"{}"))){const b=BETS[k],win=b?b[2](n):+k==n;g+=win?a*(b?b[1]:35):-a}S.total[p]=Math.max(0,S.total[p]+g);return g});S.over=true}
+const WHEEL=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+let spunKey="";
+function wheel(){const step=360/37,pt=(a,r)=>[(100+r*Math.sin(a*Math.PI/180)).toFixed(2),(100-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+ const seg=WHEEL.map((n,i)=>{const a=i*step,[x1,y1]=pt(a-step/2,96),[x2,y2]=pt(a+step/2,96),[tx,ty]=pt(a,84);return `<path d="M100 100L${x1} ${y1}A96 96 0 0 1 ${x2} ${y2}Z" fill="${n==0?"#12855a":REDS.includes(n)?"#b3202e":"#111"}"/><text x="${tx}" y="${ty}" transform="rotate(${a} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff">${n}</text>`}).join("");
+ const box=el("div","wheel"),deg=1800-WHEEL.indexOf(S.num)*step,fresh=spunKey!=S.round;spunKey=S.round;
+ box.innerHTML=`<svg viewBox="0 0 200 200" style="transform:rotate(${deg}deg)">${seg}<circle cx="100" cy="100" r="70" fill="#10264a" stroke="#f6c445" stroke-width="3"/><circle cx="100" cy="100" r="12" fill="#f6c445"/></svg><i></i>`;
+ if(fresh)box.firstChild?.animate?.([{transform:"rotate(0deg)"},{transform:`rotate(${deg}deg)`}],{duration:4500,easing:"cubic-bezier(.15,.6,.2,1)"});
+ return fresh}
+function renderRou(){if(rkey!=S.round){rbet={};rkey=S.round}S.total.forEach((v,i)=>{if(!v&&!S.over)S.total[i]=1000});
+ const color=n=>n==0?"Grün":REDS.includes(n)?"Rot":"Schwarz",used=Object.values(rbet).reduce((a,b)=>a+b,0);
+ const chips=parent=>S.total.forEach((v,q)=>el("p","",`${nm(q)}: ${v} Chips`+(S.over?` (${S.gain[q]>=0?"+":""}${S.gain[q]})`:""),null,parent));
+ if(S.over){const late=wheel(),res=el("div",late?"late":"");el("h1","",`${S.num} ${color(S.num)}`,null,res);chips(res);again();const b=app.lastChild;if(late&&b?.classList?.contains("act"))b.classList.add("late");return}
+ chips();
+ if(S.pick[me]!=null||sentKey==S.round+S.ph){el("p","","Warte auf die anderen …");return}
+ el("p","",`Gesetzt: ${used}. Chip wählen, dann Feld antippen.`);const r=el("div","row");[10,50,100].forEach(c=>el("button","act",(chip==c?"● ":"")+c,()=>{chip=c;render()},r));
+ const put=k=>()=>{if(used+chip<=S.total[me]){rbet[k]=(rbet[k]||0)+chip;render()}};
+ grid(6,Array.from({length:37},(_,n)=>[n+(rbet[n]?` ●`:""),put(n),n==0?"rg":REDS.includes(n)?"rr":"rb"]));
+ for(const[k,b]of Object.entries(BETS))el("button","cat",b[0]+(rbet[k]?`: ${rbet[k]}`:""),put(k));
+ el("button","act","Einsatz löschen",()=>{rbet={};render()});el("button","act","Drehen 🎡",()=>psend(JSON.stringify(rbet)))}
+// Skat
+const BIDS=[18,20,22,23,24,27,30,33,35,36,40,44,45,46,48,50,54,55,59,60,63,66,70,72],BASE={"♦":9,"♥":10,"♠":11,"♣":12,Grand:24,Null:23},EYES={14:11,10:10,13:4,12:3,11:2};
+const RANK={7:1,8:2,9:3,12:4,13:5,10:6,14:7};
+const isT=(c,g)=>g!="Null"&&(c.v==11||c.c==g),suitS=(c,g)=>isT(c,g)?"T":c.c;
+const power=(c,g)=>g=="Null"?c.v:c.v==11?100+"♦♥♠♣".indexOf(c.c):(c.c==g?50:0)+RANK[c.v];
+function sortS(h,g){return h.sort((a,b)=>(isT(b,g)-isT(a,g))||(isT(a,g)?0:"♣♠♥♦".indexOf(a.c)-"♣♠♥♦".indexOf(b.c))||power(b,g)-power(a,g))}
+function sBid(yes){if(S.g!="i"||S.ph!="bid")return;const p=S.turn;if(yes&&S.bid<BIDS.length-1){S.bid++;S.holder=p}else S.passed[p]=true;
+ const left=[0,1,2].filter(q=>!S.passed[q]);if(!left.length){S.over=true;S.info="Eingepasst, niemand spielt."}
+ else if(left.length==1&&S.holder==left[0]){S.ph="skat";S.decl=S.turn=S.holder}else{let q=p;do q=(q+1)%3;while(S.passed[q]);S.turn=q}save()}
+function sSkat(take){if(S.ph!="skat")return;if(take){S.hand=false;sortS(S.P[S.decl].push(...S.skat)&&S.P[S.decl]);S.ph="drueck"}else S.ph="game";save()}
+function sDrop(list){if(S.ph!="drueck")return;const ids=String(list).split(",").map(Number),h=S.P[S.decl];if(ids.length!=2||ids.some(i=>!h[i]))return;S.skat=ids.map(i=>h[i]);S.P[S.decl]=h.filter((_,i)=>!ids.includes(i));S.ph="game";sel=null;save()}
+function sGame(g){if(S.ph!="game"||!BASE[g])return;S.game=g;S.all=[...S.P[S.decl],...S.skat];S.P.forEach(h=>sortS(h,g));S.ph="play";S.turn=(S.dealer+1)%3;save()}
+const legalS=(h,c)=>{if(!S.trick.length)return true;const lead=suitS(S.trick[0].c,S.game);return suitS(c,S.game)==lead||!h.some(x=>suitS(x,S.game)==lead)};
+const beat=(a,b)=>{const g=S.game;return suitS(a,g)==suitS(b,g)?power(a,g)>power(b,g):isT(a,g)};
+const winnerS=()=>S.trick.reduce((w,t)=>beat(t.c,w.c)?t:w);
+function sPlay(i){const p=S.turn,h=S.P[p],c=h[i];if(S.over||S.ph!="play"||!c||!legalS(h,c))return;h.splice(i,1);if(S.trick.length==3)S.trick=[];S.trick.push({p,c});
+ if(S.trick.length<3)S.turn=(p+1)%3;else{const w=winnerS().p;S.pts[w]+=S.trick.reduce((a,t)=>a+(EYES[t.c.v]||0),0);S.tricks[w]++;S.turn=w;S.last=S.trick;S.trick=[];
+  if(S.game=="Null"&&w==S.decl||!S.P.some(x=>x.length))sEnd()}save()}
+function matadors(g){const order=["♣","♠","♥","♦"].map(c=>({c,v:11}));if(g!="Grand")for(const v of[14,10,13,12,9,8,7])order.push({c:g,v});const has=x=>S.all.some(c=>c.c==x.c&&c.v==x.v),first=has(order[0]);let n=0;while(n<order.length&&has(order[n])==first)n++;return n}
+function sEnd(){const g=S.game,d=S.decl,base=BASE[g],me_=S.pts[d]+S.skat.reduce((a,c)=>a+(EYES[c.v]||0),0);let val,won;
+ if(g=="Null"){val=S.hand?35:23;won=!S.tricks[d]&&val>=BIDS[S.bid]}
+ else{const schneider=me_>=90||me_<=30,schwarz=S.tricks[d]==10||S.tricks[d]==0;val=base*(matadors(g)+1+(S.hand?1:0)+schneider+schwarz);won=me_>60;if(val<BIDS[S.bid]){won=false;val=Math.ceil(BIDS[S.bid]/base)*base}}
+ S.total[d]+=won?val:-2*val;S.over=true;S.info=(won?"Gewonnen":"Verloren")+`: ${g}${S.hand?" Hand":""}, ${me_} Augen, ${won?"+"+val:-2*val}`}
+function botI(){const p=S.turn,h=S.P[p];if(!h)return;
+ const rate=g=>h.reduce((a,c)=>a+(isT(c,g)?(c.v==11?2:1):c.v==14?1:0),0),best=["♣","♠","♥","♦","Grand"].sort((a,b)=>rate(b)-rate(a))[0];
+ if(S.ph=="bid")return sBid(rate(best)>=7&&BIDS[S.bid+1]<=BASE[best]*2);
+ if(S.ph=="skat")return sSkat(true);
+ if(S.ph=="drueck"){const low=h.map((c,i)=>[isT(c,best)?99:c.v==14?50:(EYES[c.v]||0),i]).sort((a,b)=>a[0]-b[0]);return sDrop(low[0][1]+","+low[1][1])}
+ if(S.ph=="game")return sGame(best);
+ const ok=h.map((c,i)=>i).filter(i=>legalS(h,h[i])),val=i=>(EYES[h[i].v]||0)*20+power(h[i],S.game);ok.sort((a,b)=>val(a)-val(b));
+ if(S.trick.length&&S.trick.length<3){const w=winnerS(),mate=p!=S.decl&&w.p!=S.decl;if(mate)return sPlay(ok[ok.length-1]);const k=ok.find(i=>beat(h[i],w.c));return sPlay(k??ok[0])}
+ sPlay(ok[0])}
+function renderI(mine){const cf=(row,c,fn)=>face(row,c,fn),lab=c=>al(c.v)+c.c;
+ S.P.forEach((h,q)=>{if(q!=me)opp(q,`${S.total[q]} Punkte · ${h.length} Karten`+(S.decl==q?" · Alleinspieler":""),back(Math.min(h.length,10)))});
+ el("p","",`Gereizt: ${S.bid<0?"–":BIDS[S.bid]}`+(S.game?` · Spiel: ${S.game}`:""));
+ const t=S.trick.length?S.trick:S.last;if(t){const m=el("div","row");t.forEach(x=>{const k=el("div","",null,null,m);cf(k,x.c);el("small","",nm(x.p),null,k)})}
+ el("p","",S.over?S.info:mine?"Du bist dran.":nm(S.turn)+" ist dran …");again();
+ if(mine&&S.ph=="bid"){el("button","act",`Reizen: ${BIDS[S.bid+1]??"–"}`,()=>act("sBid",true));el("button","act","Passen",()=>act("sBid",false))}
+ if(mine&&S.ph=="skat"){el("button","act","Skat aufnehmen",()=>act("sSkat",true));el("button","act","Hand spielen",()=>act("sSkat",false))}
+ if(mine&&S.ph=="game")for(const g in BASE)el("button","act",g,()=>act("sGame",g));
+ if(typeof sel!="string"||S.ph!="drueck")sel="";const ids=sel?sel.split(",").map(Number):[];
+ if(mine&&S.ph=="drueck"){el("p","","Drücke 2 Karten.");if(ids.length==2)el("button","act","Drücken",()=>act("sDrop",sel))}
+ fan(S.P[me].map((c,i)=>[lab(c),col(c.c)+(mine&&S.ph=="play"&&!legalS(S.P[me],c)?" dim":""),mine&&S.ph=="play"?()=>act("sPlay",i):mine&&S.ph=="drueck"?()=>{sel=(ids.includes(i)?ids.filter(x=>x!=i):ids.concat(i).slice(-2)).join();render()}:null]));
+ app.querySelectorAll?.(".fan .c").forEach((b,i)=>{if(ids.includes(i))b.style.outline="4px solid #f6c445"})}
+// Blackjack
+function bjVal(h){let v=h.reduce((a,c)=>a+(c.v==14?11:Math.min(c.v,10)),0),ases=h.filter(c=>c.v==14).length;while(v>21&&ases--)v-=10;return v}
+const natural=h=>h.length==2&&bjVal(h)==21;
+function bBet(x){const p=S.turn;if(S.g!="B"||S.ph!="bet"||x>S.total[p])return;S.bet[p]=x;
+ if(p<S.P.length-1)S.turn=p+1;else{S.P.forEach(h=>h.push(pull(),pull()));S.dealerH=[pull(),pull()];S.ph="play";S.turn=0;bSkip()}save()}
+function bSkip(){while(S.turn<S.P.length&&bjVal(S.P[S.turn])>=21)S.turn++;if(S.turn>=S.P.length)bEnd()}
+function bNext(){S.turn++;bSkip();save()}
+function bHit(){if(S.over||S.ph!="play")return;const h=S.P[S.turn];h.push(pull());if(bjVal(h)>=21)bNext();else save()}
+function bStand(){if(S.over||S.ph!="play")return;bNext()}
+function bDouble(){const p=S.turn;if(S.over||S.ph!="play"||S.P[p].length!=2||S.total[p]<2*S.bet[p])return;S.bet[p]*=2;S.P[p].push(pull());bNext()}
+function bEnd(){S.turn=0;const d=S.dealerH;if(S.P.some(h=>bjVal(h)<=21&&!natural(h)))while(bjVal(d)<17)d.push(pull());
+ S.gain=S.P.map((h,p)=>{const v=bjVal(h),dv=bjVal(d),b=S.bet[p];let g=v>21?-b:natural(h)?(natural(d)?0:Math.floor(b*1.5)):natural(d)?-b:dv>21||v>dv?b:v<dv?-b:0;S.total[p]+=g;return g});S.over=true}
+function renderBJ(mine){const row=(cards,hide)=>{const r=el("div","row");cards.forEach((c,i)=>hide&&i?card(r,null,"back"):face(r,c))};
+ el("p","","Dealer"+(S.over?`: ${bjVal(S.dealerH)}`:""));if(S.ph!="bet")row(S.dealerH,!S.over);else row([{v:0}],true);
+ S.P.forEach((h,q)=>{const g=S.gain[q];el("p","",`${nm(q)}: ${S.total[q]} Chips · Einsatz ${S.bet[q]}`+(h.length?` · ${bjVal(h)} Punkte`:"")+(S.over?` · ${g>0?"+"+g:g}`:""));if(h.length)row(h)});
+ el("p","",S.over?(S.gain[me]>0?"Du gewinnst!":S.gain[me]<0?"Der Dealer gewinnt.":"Unentschieden."):mine?(S.ph=="bet"?"Wie viel setzt du?":"Karte oder stehen bleiben?"):nm(S.turn)+" ist dran …");again();
+ if(mine&&S.ph=="bet")[10,50,100,500].filter(x=>x<=S.total[me]).forEach(x=>el("button","act",x,()=>act("bBet",x)));
+ if(mine&&S.ph=="play"){el("button","act","Karte",()=>act("bHit"));el("button","act","Stehen",()=>act("bStand"));if(S.P[me].length==2&&S.total[me]>=2*S.bet[me])el("button","act","Verdoppeln",()=>act("bDouble"))}}
 function fan(cards){const f=el("div","fan"),n=cards.length,o=Math.max(4,(58-290/n)/2);cards.forEach(([v,c,fn],i)=>{const d=i-(n-1)/2,b=card(f,v,c,fn);b.style.margin=`0 -${o}px`;b.style.transform=`translateY(${d*d*Math.min(2,60/(n*n))}px) rotate(${d*Math.min(6,50/n)}deg)`})}
 function renderL(){
  const A=S.P[me],pts=x=>(x.done||0)-2*x.stock.length;
@@ -653,7 +756,9 @@ function renderL(){
  el("p","",`Vorrat (${A.stock.length}) und deine Reihe`);const r=el("div","row");
  const c=(row,x,k,i)=>x?card(row,x.v,x.c,()=>act("L",k,i)):card(row,"","");
  c(r,A.stock.at(-1),"stock",0);el("span","","|",null,r);A.row.forEach((x,i)=>c(r,x,"row",i));
- const h=el("div","row");card(h,null,"back",()=>act("L","flip"));c(h,A.open.at(-1),"open",0);
+ const h=el("div","row");card(h,null,"back",()=>act("L","flip"));const three=A.open.slice(-3);if(!three.length)c(h,null,"open",0);
+ three.forEach((x,i)=>{const top=i==three.length-1,b=card(h,x.v,x.c,top?()=>act("L","open",0):null);if(!top)b.style.opacity=.55;if(i)b.style.marginLeft="-26px"});
+ el("p","",`Tippe den Stapel an: 3 Karten umdrehen. Nur die oberste (rechts) darf gelegt werden. Noch ${A.deck.length} im Stapel.`);
  again();
 }
 function opp(q,text,cards){const box=el("div","opp");el("p","",`${nm(q)}: ${text}`,null,box);const r=el("div","row",null,null,box);cards.forEach(([v,c])=>card(r,v,c))}
@@ -661,10 +766,21 @@ const back=n=>Array.from({length:n},()=>[null,"back"]);
 const col=c=>"♥♦".includes(c)?"red":"blk",lbl=c=>S.g=="m"?c.v+c.c:c.v;
 function card(parent,v,cls,fn){const b=el("button","c "+cls,v,fn,parent);if(v!=null&&v!==""&&String(v).length<4)b.dataset.v=v;if(v==null)b.setAttribute("aria-label","Verdeckte Karte");return b}
 const zc=v=>v<0?"neg":v==0?"null":v<5?"low":v<9?"mid":"high";
-const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take,qSwap,qAll,qPass,qKnock,pk,cMove,rRoll,rMove,dMove,jPlay,lay,doubt};
-let open=false;
+const MOVES={tapZ,deckZ,discZ,playF,drawF,playS,discardS,playA,passA,durP,durX,playG,shoot,roll,take,qSwap,qAll,qPass,qKnock,pk,bBet,bHit,bStand,bDouble,sBid,sSkat,sDrop,sGame,sPlay,cMove,rRoll,rMove,dMove,jPlay,lay,doubt};
+let open=false,seenEls={},seenGame="",wasOver=false;
+const calm=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function animate(){
+ if(!app.querySelectorAll||calm())return;const game=S.g+(S.code||mode);if(game!=seenGame){seenGame=game;seenEls={};wasOver=false}
+ const now={};let order=0;const go=(e,frames,ms)=>e.animate?.(frames,{duration:ms,delay:Math.min(order++*30,450),easing:"cubic-bezier(.2,.9,.3,1.2)",fill:"backwards",composite:"add"});
+ app.querySelectorAll(".board button").forEach((e,i)=>{const t=e.textContent,k="b"+i+"|"+t;now[k]=1;if(t&&t!="•"&&!seenEls[k])go(e,[{transform:"scale(.2)"},{transform:"scale(1)"}],350)});
+ app.querySelectorAll(".c,.acard,.qcard,.die,h1,h2,.cat"+(S.over&&"kyx".includes(S.g)?",p":"")).forEach(e=>{const k=(e.parentElement?.className||"")+"|"+e.className.replace(/ (won|held|dim)/g,"")+"|"+e.textContent+(e.classList.contains("die")&&!e.classList.contains("held")?"|"+S.turn+"."+(S.rolls??S.seq):"");now[k]=(now[k]||0)+1;if(now[k]<=(seenEls[k]||0))return;
+  if(e.classList.contains("die"))go(e,[{transform:"rotate(-360deg) scale(.4)"},{transform:"rotate(0deg) scale(1)"}],600);
+  else go(e,[{transform:"translateY(-45px) rotate(-9deg)"},{transform:"translateY(0px) rotate(0deg)"}],380)});
+ seenEls=now;const won=S.gain?.length?S.gain[me]>0:S.g=="d"?S.lose!==me:S.win!=null?S.win===me:false;if(S.over&&!wasOver&&won&&S.g!="R")confetti();wasOver=!!S.over}
+function confetti(){if(!document.body?.append)return;for(let i=0;i<40;i++){const p=document.createElement("b");p.className="confetti";p.style.left=Math.random()*100+"vw";p.style.background=["#f6c445","#5aa9f2","#fff","#e0475b"][i%4];document.body.append(p);
+ const a=p.animate?.([{transform:"translateY(0) rotate(0deg)"},{transform:`translate(${Math.random()*80-40}px,105vh) rotate(${Math.random()*720}deg)`}],{duration:1600+Math.random()*1200,delay:Math.random()*400,fill:"both"});if(a)a.onfinish=()=>p.remove();else p.remove?.()}}
 function render(){
- paint();if(!S)return;const d=el("details","rules");el("summary","","Spielregeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
+ paint();if(!S)return;animate();const d=el("details","rules");el("summary","","Spielregeln",null,d);el("p","",RULES[S.g],null,d);d.open=open;d.ontoggle=()=>open=d.open;
 }
 function paint(){
  clearTimeout(timer);if(!S)return;app.innerHTML="";app.className=S.g;
@@ -675,11 +791,11 @@ function paint(){
  if(me<0){el("p","","Du wirst hinzugefügt …");return}
  if(me>=S.P.length){el("p","","Gerade ist kein Platz frei. Du schaust zu und bist in der nächsten Runde dabei, außer bei Spielen für zwei.");return}
  if(S.g=="l"){if(!S.over&&!li&&(mode=="bot"||me==0)&&S.P.some((_,q)=>isBot(q)))li=setInterval(botL,1000);return renderL()}
- const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW,q:botQ,p:botP,c:botC,r:botR,h:botH,j:botJ,u:botU}[S.g],800)};
+ const mine=S.turn==me&&!S.over,z=S.g=="z",bot=()=>{if((mode=="bot"||me==0)&&isBot(S.turn)&&!S.over)timer=setTimeout({z:botZ,f:botF,m:botF,s:botS,a:botA,d:botD,t:botG,v:botG,b:botShoot,w:botW,q:botQ,p:botP,i:botI,c:botC,r:botR,h:botH,j:botJ,u:botU}[S.g],800)};
  if(S.g=="a"){renderA(mine);return bot()}
  if(S.g=="d"){renderD(mine);return bot()}
- if("tvbwxqphjurc".includes(S.g)){({c:renderC,r:renderR,h:renderH,j:renderJ,u:renderU,q:renderQ,p:renderP,t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
- if("gkyone".includes(S.g))return renderParty();
+ if("tvbwxqphjurciB".includes(S.g)){({B:renderBJ,i:renderI,c:renderC,r:renderR,h:renderH,j:renderJ,u:renderU,q:renderQ,p:renderP,t:renderG,v:renderG,b:renderB,w:renderW,x:renderX})[S.g](mine);return bot()}
+ if("gkyoneR".includes(S.g))return renderParty();
  if(S.g=="s"){renderS(mine);return bot()}
  const grid=(p,parent)=>{const g=el("div","grid",null,null,parent);S.P[p].forEach((c,i)=>card(g,c.o?c.v:null,(c.o?zc(c.v):"back")+(c.x?" gone":""),mine&&p==me?()=>act("tapZ",i):null))};
  const others=el("div",!z?"":S.P.length>2?"others":"small");
