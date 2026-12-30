@@ -148,7 +148,7 @@ clearInterval(li);li=null;clearTimeout(timer);if(stop)stop();stop=null;if(stop2)
  const t=el("div","tiles");
  if(!cat)for(const [k,n,ic,c,games] of CATS_M){const b=el("button","tile "+c,n,()=>{cat=k;menu()},t);el("span","ic",ic,null,b)}
  else{for(const g of CATS_M.find(c=>c[0]==cat)[4]){const b=el("button","tile t"+g,names[g],()=>lobby(g),t);el("span","ic","",null,b).innerHTML=`<svg viewBox="0 0 48 48">${ICON[g]}</svg>`;const u=el("small","",SUB[g]);b.prepend?.(u)}el("button","act","‹ zurück",()=>{cat=null;menu()})}
- el("p","",msg||"Wähle ein Spiel. (Version 32)");
+ el("p","",msg||"Wähle ein Spiel. (Version 33)");
  el("p","","Zweites Handy? Raumcode eingeben:");
  const i=el("input");i.inputMode="numeric";i.maxLength=4;i.setAttribute("aria-label","Raumcode");
  el("button","act","Beitreten",()=>join(i.value.trim()));
